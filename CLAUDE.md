@@ -128,7 +128,7 @@ public/
 - **Cursor:** `globals.css` gives every link, button, label and `[role=button]` the pointer cursor; disabled controls get `not-allowed`. Button presses animate through the global `PressFeedback` (opt out with `data-press="off"`).
 - **Admin pages** (`src/app/admin/(dashboard)`): a server component inside `<Suspense fallback={<AdminSkeleton />}>` that calls `requireAdminPage(path, area)` and shows `<NoAccess>` when the role can't see the area. `[id]` pages use `export const instant = false` and static `metadata` (no `generateMetadata`). Read the clock with `requestTime()` from `lib/server/admin.ts`, not `Date.now()` (the React purity lint rule).
 - **Admin writes** go through `adminWrite()` (guardWrite + role check) and end with `expire(cacheTags.…)`, so the storefront shows the change on the next request. On the client use `useAdminAction`; when the toast depends on the action, call `toast.success` in `onSuccess` (the `success` option captures render-time state).
-- **Store data** lives in `.data/store.json` (git-ignored) until the database arrives. `lib/server/seed.ts` builds it; bump `STORE_VERSION` to reseed (this wipes local changes).
+- **Store data** lives in `.data/store.json` (git-ignored) until the database arrives. `lib/server/seed.ts` builds it; bump `STORE_VERSION` to reseed (this wipes local changes). The folder comes from `lib/server/data-dir.ts`: on Vercel or AWS Lambda it is the temp folder instead (the app folder is read-only there). If the folder can't be written at all, the store keeps its data in memory rather than failing. Never write files anywhere else on the server.
 - **Fixed overlays inside the admin top bar** must be portalled to `<body>`: the bar's `backdrop-blur` makes it the containing block for `position: fixed`.
 - **Admin grids** start with `grid-cols-[minmax(0,1fr)]` so wide tables scroll inside their card instead of widening the page on phones.
 - **Table scrollers** (`overflow-x-auto` around a table) also need `relative`. Without it, `sr-only` labels inside the table escape the scroller and widen the page on phones.
@@ -146,6 +146,12 @@ public/
 
 - **Never put `&` in this project's path.** On Windows, `cmd.exe` reads `&` as "run another command", which broke npm's `.cmd` shims. The folder was renamed to `E:\AN_Website` and the scripts went back to plain `next dev`, `next build` and `eslint`.
 - `npm install` is slow on this machine (the first install took about 15 min), so run it in the background.
+- **Vercel** (`aandn.vercel.app`, deployed from GitHub `Farooqfar/website`):
+  - `SESSION_SECRET` (32+ characters) must be set in the Vercel project's Environment Variables, or every page that uses the session fails in production;
+  - store data and uploads go to `/tmp`, so each server instance starts from the seed and admin changes don't last;
+  - sessions are in memory per instance, so a basket can reset;
+  - demo sign-ins are off in production.
+  - Real persistence needs the database, object storage and Redis.
 - `.claude/launch.json` has a `dev` config (port 3000) for Claude's browser preview. If port 3000 is already taken by this app's own dev server, open http://localhost:3000 directly instead of starting a second one.
 
 ---
@@ -300,7 +306,24 @@ public/
   - checked with the production build (Montserrat) at 1280×720, 1366×657, 1536×730, 1440×900, 1920×950, 1180×820, 1024×768, 768×1024, 640×900, 414×896, 375×812 and 360×740: the hero ends at the fold on desktop, the title is two rows and stays clear of the trust badge and the page edge, nothing scrolls sideways, and the photo stays at the top of the window while scrolling.
 - **Brand scrollbars (client's request: in the brand, not rounded):** every scrollbar (the page, menus, tables, the basket, dialogs) is a 12px square navy bar (`--color-navy`, `--color-navy-hover` on hover, `--color-blue` while dragging) on a `--color-surface` track, with no arrow buttons. The rules are the `::-webkit-scrollbar` block in `globals.css` (Chrome, Edge, Safari). Firefox only takes the two colours, from an `@supports not selector(::-webkit-scrollbar)` block: never set `scrollbar-color` anywhere else, because Chrome ignores every `::-webkit-scrollbar` rule on an element (and, since it is inherited, its children) that has one. A scroller that should hide its bar uses `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden` (the second part for Safari); the news carousel, the admin tab nav, the made-to-order nav and the portal nav do. Phones and tablets keep their own overlay scrollbars. Checked in Chrome at 1440×900: page and inner bars square and navy, the hidden ones still hidden.
 
+### 2026-12-06: Session 7, Vercel deploy fix
+
+- **Problem:** on `aandn.vercel.app` the category, product list and search pages showed "Something went wrong", and `/api/categories/*` and `/api/session` returned 500.
+- **Cause 1, store:** it created `.data/store.json` in the app folder, and that folder is read-only on Vercel.
+  - New `lib/server/data-dir.ts`: on Vercel or AWS Lambda the store and uploads go to the temp folder.
+  - `store.ts` now keeps the data in memory if a folder can't be written, so the shop never crashes over it.
+- **Cause 2, secret:** `SESSION_SECRET` isn't set in Vercel. It was confirmed live: a signed-looking cookie gives a 500.
+  - The user has to add it, plus `NEXT_PUBLIC_SITE_URL=https://aandn.vercel.app`, in Vercel's Environment Variables, then redeploy.
+  - The code still refuses to run without it, on purpose.
+- **Verified:** tsc, lint and build are clean. The production build was run with `VERCEL=1`:
+  - the collection, category, search and product pages return 200, and so do `/api/categories/ykk-zips` and `/api/session`;
+  - `store.json` was written to the temp folder;
+  - metal zippers shows its 24 products with no console errors.
+- **Not yet done:** pushing the fix (it needs the user's go-ahead) and adding the Vercel variables (the user does this). After the redeploy, check that `/api/session` on the live site returns 200.
+
 ## Next Steps
+
+- [ ] Vercel: push the Session 7 fix, add `NEXT_PUBLIC_SITE_URL`, then check the live collection pages and `/api/session`. (`SESSION_SECRET` was added on 2026-12-06; checked live: a signed-looking cookie now gives 401, not 500.)
 
 - [ ] Ask which homepage option the client picked (frame `1:2` or `4013:2`), then replace the placeholder `Hero`.
 - [ ] Build the rest of the homepage sections in order.

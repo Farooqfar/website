@@ -2,16 +2,17 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { DATA_DIR } from "@/lib/server/data-dir";
 import { ApiError } from "@/lib/server/security";
 
 // Pictures staff upload in the admin: category banners, sub-category cards
-// and product photos. They're saved under .data/uploads (git-ignored) and
-// served from /uploads/<name>.
+// and product photos. They're saved under uploads in DATA_DIR (.data/uploads
+// locally, git-ignored; see data-dir.ts) and served from /uploads/<name>.
 // PLACEHOLDER: a server's own disk only suits one server. Move these to
 // object storage (S3, R2 or similar) with the database in weeks 3–9; the
 // paths saved in the catalogue stay the same shape.
 
-export const UPLOAD_DIR = path.join(process.cwd(), ".data", "uploads");
+export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 export const MAX_UPLOAD_BYTES = 6 * 1024 * 1024;
 export const UPLOAD_NAME = /^[a-z0-9-]{8,80}\.(jpg|png|webp|avif)$/;
 

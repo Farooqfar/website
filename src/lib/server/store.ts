@@ -1,6 +1,7 @@
 import "server-only";
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { DATA_DIR } from "@/lib/server/data-dir";
 import { createSeed, STORE_VERSION } from "@/lib/server/seed";
 import type {
   ActivityEntry,
@@ -22,7 +23,8 @@ import type {
 } from "@/lib/store/types";
 import { priceListDiscount, type PriceList } from "@/lib/store/types";
 
-// The shop's working data in one JSON file (.data/store.json, git-ignored).
+// The shop's working data in one JSON file (store.json in DATA_DIR: .data
+// locally, git-ignored; the temp folder on serverless hosts, see data-dir.ts).
 // Reads come from memory and reload only when the file changes, so every
 // part of the server (pages, API routes) sees the same data. Writes replace
 // the file in one step. PostgreSQL replaces this in weeks 3–9; callers only
@@ -65,21 +67,34 @@ export type StoreData = {
   activity: ActivityEntry[];
 };
 
-const DIR = path.join(process.cwd(), ".data");
-const FILE = path.join(DIR, "store.json");
+const FILE = path.join(DATA_DIR, "store.json");
 
+// mtimeMs is MEMORY_ONLY when the folder can't be written: the data then
+// lives in this server's memory until it restarts, instead of the shop failing.
+const MEMORY_ONLY = -1;
 type Cache = { mtimeMs: number; data: StoreData };
 const g = globalThis as typeof globalThis & { __anStore?: Cache };
 
+const readOnlyCodes = new Set(["EROFS", "EACCES", "EPERM"]);
+
 function write(data: StoreData) {
-  mkdirSync(DIR, { recursive: true });
-  const tmp = `${FILE}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(data));
-  renameSync(tmp, FILE);
-  g.__anStore = { mtimeMs: statSync(FILE).mtimeMs, data };
+  try {
+    mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = `${FILE}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(data));
+    renameSync(tmp, FILE);
+    g.__anStore = { mtimeMs: statSync(FILE).mtimeMs, data };
+  } catch (error) {
+    if (!readOnlyCodes.has((error as NodeJS.ErrnoException).code ?? "")) throw error;
+    if (g.__anStore?.mtimeMs !== MEMORY_ONLY) {
+      console.warn(`[store] ${DATA_DIR} can't be written, so the shop data is kept in memory only`);
+    }
+    g.__anStore = { mtimeMs: MEMORY_ONLY, data };
+  }
 }
 
 export function readStore(): StoreData {
+  if (g.__anStore?.mtimeMs === MEMORY_ONLY) return g.__anStore.data;
   let mtimeMs: number;
   try {
     mtimeMs = statSync(FILE).mtimeMs;
