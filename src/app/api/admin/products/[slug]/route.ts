@@ -15,7 +15,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/prod
   return handle(async () => {
     const { staff } = await adminWrite(req, "products", "products");
     const { slug } = await ctx.params;
-    const product = catalogProduct(slug);
+    const product = await catalogProduct(slug);
     if (!product) throw new ApiError(404, "not_found", "We couldn't find that product.");
     const input = await readJson(req, productSchema, 64 * 1024);
 
@@ -54,7 +54,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/prod
       throw new ApiError(422, "no_channel", "Sell the product to retail customers, trade customers or both.");
     }
 
-    mutateStore((data) => {
+    await mutateStore((data) => {
       data.productEdits[slug] = { ...data.productEdits[slug], ...edit };
       data.stock[slug] = input.stock;
       logActivity(data, staff.name, `${input.status === "draft" ? "saved as draft" : "updated"} ${input.name}`);
@@ -71,12 +71,12 @@ export async function DELETE(req: NextRequest, ctx: RouteContext<"/api/admin/pro
   return handle(async () => {
     const { staff } = await adminWrite(req, "products", "products");
     const { slug } = await ctx.params;
-    const product = catalogProduct(slug);
+    const product = await catalogProduct(slug);
     if (!product) throw new ApiError(404, "not_found", "We couldn't find that product.");
-    if (!getCatalog().custom.has(slug)) {
+    if (!(await getCatalog()).custom.has(slug)) {
       throw new ApiError(422, "built_in", "This product comes with the catalogue. Save it as a draft to hide it instead.");
     }
-    mutateStore((data) => {
+    await mutateStore((data) => {
       const name = data.productEdits[slug]?.name ?? product.name;
       const store = catalogOf(data);
       store.products = store.products.filter((p) => p.slug !== slug);

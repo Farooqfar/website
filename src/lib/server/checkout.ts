@@ -3,11 +3,11 @@ import { roundMoney } from "@/lib/catalog/pricing";
 import { formatPrice } from "@/lib/format";
 import { countryName, isCountry, zoneFor } from "@/lib/geo/countries";
 import { customerFor } from "@/lib/server/auth";
-import { creditUsed, dueDate, ordersFor } from "@/lib/server/portal";
+import { creditUsed, dueDate } from "@/lib/server/portal";
 import { ApiError } from "@/lib/server/security";
 import type { SessionData } from "@/lib/server/session";
 import { accountSummary, assertQuantity, buildBasket, requireProduct } from "@/lib/server/shop";
-import { readStore } from "@/lib/server/store";
+import { readStore, type StoreData } from "@/lib/server/store";
 import type { Basket } from "@/lib/session/types";
 import type { CheckoutQuote, CheckoutRate, PaymentOption } from "@/lib/checkout/types";
 import type { Coupon, Customer, PaymentMethod } from "@/lib/store/types";
@@ -27,6 +27,7 @@ const ONLINE: PaymentMethod[] = ["card", "apple_pay", "google_pay", "paypal"];
 type CouponResult = { discount: number; freeShipping: boolean; coupon: Coupon | null; error?: string };
 
 function applyCoupon(
+  data: StoreData,
   code: string | undefined,
   subtotal: number,
   customer: Customer | null,
@@ -34,7 +35,7 @@ function applyCoupon(
 ): CouponResult {
   const none = { discount: 0, freeShipping: false, coupon: null };
   if (!code) return none;
-  const coupon = readStore().coupons.find((c) => c.code === code);
+  const coupon = data.coupons.find((c) => c.code === code);
   const fail = (error: string): CouponResult => ({ ...none, error });
   if (!coupon || !coupon.active) return fail("That code isn't valid. Check it and try again.");
   if (coupon.endsAt && new Date(coupon.endsAt).getTime() < Date.now()) return fail("That code has expired.");
@@ -43,7 +44,7 @@ function applyCoupon(
   if (coupon.audience === "retail" && trade) return fail("That code is for retail orders.");
   if (coupon.audience === "new") {
     const address = (customer?.email ?? email ?? "").toLowerCase();
-    const ordered = readStore().orders.some(
+    const ordered = data.orders.some(
       (o) => (customer && o.customer.userId === customer.id) || (address && o.customer.email.toLowerCase() === address),
     );
     if (ordered) return fail("That code is for a first order.");
@@ -59,8 +60,8 @@ function applyCoupon(
   return { discount, freeShipping: coupon.kind === "free_shipping", coupon };
 }
 
-function paymentOptions(customer: Customer | null, total: number, credit: CheckoutQuote["credit"], held: boolean): PaymentOption[] {
-  const { payments } = readStore().settings;
+function paymentOptions(data: StoreData, customer: Customer | null, total: number, credit: CheckoutQuote["credit"], held: boolean): PaymentOption[] {
+  const { payments } = data.settings;
   const enabled: Record<PaymentMethod, boolean> = {
     card: payments.card,
     apple_pay: payments.wallets,
@@ -93,11 +94,11 @@ export async function priceCheckout(
   session: SessionData,
   input: { country: string; rateId?: string; coupon?: string; email?: string },
 ): Promise<{ quote: CheckoutQuote; basket: Basket; customer: Customer | null }> {
-  const store = readStore();
-  const customer = session.customerId ? customerFor(session.customerId) : null;
+  const store = await readStore();
+  const customer = session.customerId ? await customerFor(session.customerId) : null;
   const trade = customer?.type === "trade" && customer.status === "active";
   // The same trade price list the basket and product pages show
-  const account = accountSummary(session.customerId);
+  const account = await accountSummary(session.customerId);
   const basket = await buildBasket(session.basket, account?.discount ?? 0, account ? session.customerId : undefined);
 
   const country = isCountry(input.country) ? input.country : "GB";
@@ -105,7 +106,7 @@ export async function priceCheckout(
   const zoneDef = store.shipping.find((z) => z.id === zone && z.active);
 
   const subtotal = basket.subtotal;
-  const applied = applyCoupon(input.coupon, subtotal, customer, input.email);
+  const applied = applyCoupon(store, input.coupon, subtotal, customer, input.email);
   const goods = roundMoney(subtotal - applied.discount);
 
   const freeOver = zoneDef?.freeOver ?? null;
@@ -125,9 +126,10 @@ export async function priceCheckout(
 
   const minValue = trade ? store.settings.minOrderValue : store.settings.retailMinOrderValue;
 
+  const ownOrders = customer ? store.orders.filter((o) => o.customer.userId === customer.id) : [];
   let credit: CheckoutQuote["credit"] = null;
   if (trade && customer && customer.terms === "30-days" && customer.creditLimit > 0) {
-    const used = roundMoney(creditUsed(ordersFor(customer)));
+    const used = roundMoney(creditUsed(ownOrders));
     credit = { limit: customer.creditLimit, used, available: Math.max(0, roundMoney(customer.creditLimit - used)) };
   }
   // Payments and VAT > "Hold new orders when overdue": an invoice more than
@@ -136,7 +138,7 @@ export async function priceCheckout(
     !!credit &&
     !!customer &&
     store.settings.holdWhenOverdue &&
-    ordersFor(customer).some((o) => {
+    ownOrders.some((o) => {
       const due = o.payment.status === "on_account" ? dueDate(o) : null;
       return !!due && Date.now() - new Date(due).getTime() > 14 * 86_400_000;
     });
@@ -162,7 +164,7 @@ export async function priceCheckout(
     freeDelivery:
       freeOver !== null && rate?.id === "standard" && !rate.free ? { over: freeOver, remaining: roundMoney(freeOver - goods) } : null,
     minOrder: { value: minValue, met: subtotal >= minValue },
-    payments: paymentOptions(customer, total, credit, held),
+    payments: paymentOptions(store, customer, total, credit, held),
     credit,
     testMode: PAYMENTS_TEST_MODE,
   };

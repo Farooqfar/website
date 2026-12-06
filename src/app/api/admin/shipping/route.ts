@@ -18,7 +18,7 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const { staff } = await adminWrite(req, "settings", "shipping");
     const input = await readJson(req, shippingSchema, 32 * 1024);
-    mutateStore((data) => {
+    await mutateStore((data) => {
       data.shipping = input.zones.map((z) => {
         const ids = new Set<string>();
         const rates = z.rates.map((r) => {

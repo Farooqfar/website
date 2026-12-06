@@ -10,7 +10,7 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const { staff } = await adminWrite(req, "ai", "ai");
     const input = await readJson(req, aiActionSchema);
-    mutateStore((data) => {
+    await mutateStore((data) => {
       const ai = data.ai;
       switch (input.action) {
         case "assistant": {

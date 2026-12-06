@@ -61,7 +61,7 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
   if (!allowed) return <NoAccess area="content" />;
   const params = await searchParams;
   const tab = ["pages", "faqs", "coupons"].includes(one(params.tab)) ? one(params.tab) : "posts";
-  const data = readStore();
+  const data = await readStore();
   const { posts, faqs, announcements, hero } = data.content;
   const change = canChange(staff.role, "content");
   const categories = [...new Set(faqs.map((f) => f.category))];

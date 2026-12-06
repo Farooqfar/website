@@ -7,8 +7,8 @@ import { readStore, type StoreData } from "@/lib/server/store";
 // writes a new store object, so the next read builds a fresh catalogue.
 const built = new WeakMap<StoreData, Catalog>();
 
-export function getCatalog(): Catalog {
-  const data = readStore();
+// For code that already holds the store data
+export function catalogFrom(data: StoreData): Catalog {
   let catalog = built.get(data);
   if (!catalog) {
     catalog = buildCatalog(data.catalog, Date.now());
@@ -17,6 +17,15 @@ export function getCatalog(): Catalog {
   return catalog;
 }
 
-export function catalogProduct(slug: string) {
-  return getCatalog().products.find((p) => p.slug === slug);
+// A product from store data already in hand, e.g. inside mutateStore()
+export function productIn(data: StoreData, slug: string) {
+  return catalogFrom(data).products.find((p) => p.slug === slug);
+}
+
+export async function getCatalog(): Promise<Catalog> {
+  return catalogFrom(await readStore());
+}
+
+export async function catalogProduct(slug: string) {
+  return (await getCatalog()).products.find((p) => p.slug === slug);
 }

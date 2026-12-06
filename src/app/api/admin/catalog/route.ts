@@ -17,10 +17,10 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const { staff } = await adminWrite(req, "products", "catalog");
     const input = await readJson(req, catalogActionSchema, 32 * 1024);
-    const catalog = getCatalog();
+    const catalog = await getCatalog();
     const now = new Date().toISOString();
 
-    const result = mutateStore((data) => {
+    const result = await mutateStore((data) => {
       const store = catalogOf(data);
       switch (input.action) {
         case "category_save": {

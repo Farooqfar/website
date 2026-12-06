@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/cust
     const { id } = await ctx.params;
     const input = await readJson(req, customerActionSchema);
 
-    const customer = mutateStore((data) => {
+    const customer = await mutateStore((data) => {
       const c = data.customers.find((x) => x.id === id);
       if (!c) throw new ApiError(404, "not_found", "We couldn't find that customer.");
       const who = c.company ?? c.name;

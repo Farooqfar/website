@@ -13,13 +13,13 @@ export const metadata: Metadata = { title: "Pricing" };
 async function Pricing() {
   const { staff, allowed } = await requireAdminPage("/admin/pricing", "pricing");
   if (!allowed) return <NoAccess area="pricing" />;
-  const data = readStore();
+  const data = await readStore();
   const change = canChange(staff.role, "pricing");
 
   const counts: Record<PriceList, number> = { retail: 0, "trade-standard": 0, "trade-gold": 0 };
   for (const c of data.customers) if (c.status === "active") counts[c.priceList] += 1;
   // Tier prices as the store shows them: an admin edit wins over the catalogue
-  const priced = getCatalog().products.map((p) => {
+  const priced = (await getCatalog()).products.map((p) => {
     const e = data.productEdits[p.slug];
     return { slug: p.slug, name: e?.name?.trim() || p.name, unit: p.unit, tiers: e?.tiers?.length ? e.tiers : p.tiers };
   });

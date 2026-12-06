@@ -1,16 +1,18 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { redis, redisEnabled } from "@/lib/server/redis";
 import type { DeliveryRegion, Selection, VatMode } from "@/lib/session/types";
 
 // Anonymous shopper sessions.
 //
 // The browser holds only a random id in an httpOnly cookie, signed with
 // SESSION_SECRET (HMAC-SHA256), so it can't be read by scripts or forged.
-// The data lives on the server. For now that's memory, which resets when the
-// server restarts and isn't shared between servers: Redis replaces it in
-// weeks 3–9 (same functions, different store).
+// The data lives on the server: in Redis when it's set up (on Vercel, see
+// redis.ts), shared by every server; otherwise in this server's memory,
+// which resets when it restarts (fine for local development).
 //
 // CSRF: every write must send the token from GET /api/session in the
 // x-csrf-token header. The token is an HMAC of the session id, so it can't be
@@ -108,6 +110,56 @@ function expired(session: SessionData) {
   return Date.now() - session.touchedAt > MAX_AGE_SECONDS * 1000;
 }
 
+// ----------------------------------------------------------------- Redis
+// Each session is one JSON value that expires MAX_AGE_SECONDS after its last
+// change. API routes change the session object in place, so handle() (in
+// security.ts) runs every route inside withSessionSaving(), which saves the
+// sessions the route loaded and changed once it has finished. Within one
+// request the same id always gives the same object.
+
+type Loaded = { session: SessionData; saved: string };
+const loaded = new AsyncLocalStorage<Map<string, Loaded>>();
+const redisKey = (id: string) => `an:session:${id}`;
+
+// What's worth saving: touchedAt changes on every read
+function contents(session: SessionData) {
+  const { touchedAt: _t, ...rest } = session;
+  void _t;
+  return JSON.stringify(rest);
+}
+
+function track(session: SessionData) {
+  loaded.getStore()?.set(session.id, { session, saved: contents(session) });
+  return session;
+}
+
+function saveRedis(session: SessionData) {
+  return redis("SET", redisKey(session.id), JSON.stringify({ ...session, touchedAt: Date.now() }), "EX", MAX_AGE_SECONDS);
+}
+
+async function loadRedis(id: string): Promise<SessionData> {
+  const same = loaded.getStore()?.get(id);
+  if (same) return same.session;
+  const raw = await redis<string | null>("GET", redisKey(id));
+  // A valid cookie whose data expired gets a fresh basket. A blank session
+  // isn't saved until something is put in it.
+  const session = raw ? { ...(JSON.parse(raw) as SessionData), id, touchedAt: Date.now() } : blank(id);
+  return track(session);
+}
+
+export async function withSessionSaving<T>(run: () => Promise<T>): Promise<T> {
+  if (!redisEnabled) return run();
+  const sessions = new Map<string, Loaded>();
+  try {
+    return await loaded.run(sessions, run);
+  } finally {
+    const changed = [...sessions.values()].filter(({ session, saved }) => contents(session) !== saved);
+    await Promise.all(changed.map(({ session }) => saveRedis(session)));
+  }
+}
+
+// ------------------------------------------------------------------ API
+
 // The current session, or null when the browser has no valid cookie.
 export async function readSession(): Promise<SessionData | null> {
   const jar = await cookies();
@@ -116,6 +168,7 @@ export async function readSession(): Promise<SessionData | null> {
   await connection();
   const id = readId(jar.get(COOKIE)?.value);
   if (!id) return null;
+  if (redisEnabled) return loadRedis(id);
   const existing = store.get(id);
   // A valid cookie whose data was lost (server restart) gets a fresh basket
   return touch(existing && !expired(existing) ? existing : blank(id));
@@ -134,7 +187,7 @@ export async function getOrCreateSession(): Promise<SessionData> {
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });
-  return touch(blank(id));
+  return redisEnabled ? track(blank(id)) : touch(blank(id));
 }
 
 export function csrfTokenFor(session: SessionData) {
@@ -151,8 +204,16 @@ export function isValidCsrf(session: SessionData, token: string | null) {
 // afterwards (session fixation).
 export async function rotateSession(session: SessionData): Promise<SessionData> {
   const id = randomUUID();
-  store.delete(session.id);
-  const next = touch({ ...session, id });
+  let next: SessionData;
+  if (redisEnabled) {
+    loaded.getStore()?.delete(session.id);
+    next = { ...session, id, touchedAt: Date.now() };
+    await Promise.all([redis("DEL", redisKey(session.id)), saveRedis(next)]);
+    track(next);
+  } else {
+    store.delete(session.id);
+    next = touch({ ...session, id });
+  }
   const jar = await cookies();
   jar.set(COOKIE, `${id}.${hmac(`sid:${id}`)}`, {
     httpOnly: true,

@@ -10,13 +10,13 @@ import { addToBasket, toSessionState } from "@/lib/server/shop";
 export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "quick-order", { limit: 30, windowMs: 60_000 });
-    tradeCustomerFor(session.customerId);
+    await tradeCustomerFor(session.customerId);
     const { lines } = await readJson(req, quickOrderSchema);
 
     const added: { sku: string; name: string; quantity: number }[] = [];
     const problems: { sku: string; message: string }[] = [];
     for (const line of lines) {
-      const product = getProductBySku(line.sku);
+      const product = await getProductBySku(line.sku);
       if (!product) {
         problems.push({ sku: line.sku, message: "We don't recognise this SKU" });
         continue;

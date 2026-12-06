@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Settings" };
 async function Settings() {
   const { staff, allowed } = await requireAdminPage("/admin/settings", "settings");
   if (!allowed) return <NoAccess area="settings" />;
-  const data = readStore();
+  const data = await readStore();
   const emailsOf = (role: StaffRole) =>
     data.staff
       .filter((s) => s.role === role && s.status !== "invited")

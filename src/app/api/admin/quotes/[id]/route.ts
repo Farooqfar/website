@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { catalogProduct } from "@/lib/catalog/source";
+import { productIn } from "@/lib/catalog/source";
 import { roundMoney } from "@/lib/catalog/pricing";
 import { quoteActionSchema } from "@/lib/forms/admin-schemas";
 import { zoneFor } from "@/lib/geo/countries";
@@ -21,7 +21,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/quot
     const input = await readJson(req, quoteActionSchema, 64 * 1024);
     const now = new Date().toISOString();
 
-    const result = mutateStore((data) => {
+    const result = await mutateStore((data) => {
       const q = data.quotes.find((x) => x.id === id);
       if (!q) throw new ApiError(404, "not_found", "We couldn't find that quotation.");
       const log = (label: string) => (q.history ??= []).push({ at: now, label });
@@ -81,7 +81,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/quot
             throw new ApiError(422, "no_account", "This customer has no account with a delivery address. Add them under Customers first.");
           }
           const lines: OrderLine[] = (q.lines ?? []).map((l) => {
-            const p = l.slug ? catalogProduct(l.slug) : undefined;
+            const p = l.slug ? productIn(data, l.slug) : undefined;
             if (!p) throw new ApiError(422, "unknown_line", `"${l.name}" isn't linked to a catalogue product.`);
             return {
               slug: p.slug,

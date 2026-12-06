@@ -20,7 +20,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/admin/orde
     const input = await readJson(req, orderActionSchema);
     const now = new Date().toISOString();
 
-    const order = mutateStore((data) => {
+    const order = await mutateStore((data) => {
       const o = data.orders.find((x) => x.id === id);
       if (!o) throw new ApiError(404, "not_found", "We couldn't find that order.");
       const closed = DONE.includes(o.status);

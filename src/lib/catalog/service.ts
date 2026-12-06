@@ -65,9 +65,9 @@ function applyEdit(p: Product, e: ProductEdit | undefined): Product {
 // What the shop shows: hidden categories and sub-categories leave it with
 // their products, and so do products saved as drafts. Product counts and
 // the number of sub-categories follow what's left.
-function catalogue() {
-  const { categories: allCategories, collections: allCollections, products: all, productMeta } = getCatalog();
-  const edits = readStore().productEdits;
+async function catalogue() {
+  const { categories: allCategories, collections: allCollections, products: all, productMeta } = await getCatalog();
+  const edits = (await readStore()).productEdits;
   const hiddenCategories = new Set(allCategories.filter((c) => c.hidden).map((c) => c.slug));
   const hiddenCollections = new Set(
     allCollections.filter((c) => c.hidden || hiddenCategories.has(c.categorySlug)).map((c) => c.slug),
@@ -98,8 +98,8 @@ function catalogue() {
 }
 
 // Who a product is sold to, as set in the admin (both by default)
-export function salesChannels(slug: string): { retail: boolean; trade: boolean; quotes: boolean } {
-  const e = readStore().productEdits[slug];
+export async function salesChannels(slug: string): Promise<{ retail: boolean; trade: boolean; quotes: boolean }> {
+  const e = (await readStore()).productEdits[slug];
   return { retail: e?.retail ?? true, trade: e?.trade ?? true, quotes: e?.quotes ?? true };
 }
 
@@ -108,14 +108,14 @@ export async function getQuickOrderProducts(): Promise<{ sku: string; name: stri
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  return catalogue()
+  return (await catalogue())
     .products.filter((p) => p.options === null && p.choices === null)
     .map((p) => ({ sku: p.sku, name: p.name, slug: p.slug }));
 }
 
 // Quick order: products by SKU (case doesn't matter)
-export function getProductBySku(sku: string): Product | null {
-  return catalogue().bySku.get(sku.trim().toUpperCase()) ?? null;
+export async function getProductBySku(sku: string): Promise<Product | null> {
+  return (await catalogue()).bySku.get(sku.trim().toUpperCase()) ?? null;
 }
 
 export function toSummary(p: Product): ProductSummary {
@@ -145,7 +145,7 @@ export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  return catalogue().categories;
+  return (await catalogue()).categories;
 }
 
 export async function getCategory(
@@ -155,7 +155,7 @@ export async function getCategory(
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  const { categories, collections } = catalogue();
+  const { categories, collections } = await catalogue();
   const category = categories.find((c) => c.slug === slug);
   if (!category) return null;
   const list = collections
@@ -172,7 +172,7 @@ export async function getCollection(
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  const { categories, collections } = catalogue();
+  const { categories, collections } = await catalogue();
   const category = categories.find((c) => c.slug === categorySlug);
   const collection = collections.find(
     (c) => c.slug === collectionSlug && c.categorySlug === categorySlug && c.listed,
@@ -186,7 +186,7 @@ export async function getMenu(): Promise<MenuCategory[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  const { categories, collections } = catalogue();
+  const { categories, collections } = await catalogue();
   return categories.map((category) => ({
     slug: category.slug,
     name: category.name,
@@ -210,7 +210,7 @@ export async function getFeaturedCollections(limit = 4): Promise<Collection[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  return catalogue()
+  return (await catalogue())
     .collections.filter((c) => c.listed)
     .sort((a, b) => b.popularity - a.popularity)
     .slice(0, limit)
@@ -225,7 +225,7 @@ export async function listProducts(query: ProductListQuery): Promise<ProductList
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
 
-  const { products, productMeta } = catalogue();
+  const { products, productMeta } = await catalogue();
   const needle = query.q?.toLowerCase();
   // Everything that narrows the set except price, so the price slider's
   // bounds don't collapse to the current selection
@@ -286,14 +286,14 @@ export async function getProduct(slug: string): Promise<Product | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog, cacheTags.product(slug));
-  return catalogue().bySlug.get(slug) ?? null;
+  return (await catalogue()).bySlug.get(slug) ?? null;
 }
 
 export async function getProductSummaries(slugs: string[]): Promise<ProductSummary[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  const { bySlug } = catalogue();
+  const { bySlug } = await catalogue();
   return slugs.flatMap((s) => {
     const p = bySlug.get(s);
     return p ? [toSummary(p)] : [];
@@ -304,7 +304,7 @@ export async function getReviews(slug: string, query: ReviewQuery): Promise<Revi
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.reviews(slug));
-  const product = catalogue().bySlug.get(slug);
+  const product = (await catalogue()).bySlug.get(slug);
   if (!product) return null;
 
   const all = reviewsFor(product).filter((r) => {
@@ -335,7 +335,7 @@ export async function getMadeToOrderRange(categorySlug: string): Promise<MadeToO
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.catalog);
-  const { products, collections, productMeta } = catalogue();
+  const { products, collections, productMeta } = await catalogue();
   const popularity = (slug: string) => productMeta.get(slug)?.popularity ?? 0;
   const list = products
     .filter(
@@ -372,15 +372,15 @@ export async function getMadeToOrderRange(categorySlug: string): Promise<MadeToO
 // Pages that exist at build time are prerendered. Categories, sub-categories
 // and products added later render on their first visit and are cached.
 export async function getCategoryParams() {
-  return catalogue().categories.map((c) => ({ category: c.slug }));
+  return (await catalogue()).categories.map((c) => ({ category: c.slug }));
 }
 
 export async function getCollectionParams() {
-  return catalogue()
+  return (await catalogue())
     .collections.filter((c) => c.listed)
     .map((c) => ({ category: c.categorySlug, collection: c.slug }));
 }
 
 export async function getProductParams() {
-  return catalogue().products.map((p) => ({ slug: p.slug }));
+  return (await catalogue()).products.map((p) => ({ slug: p.slug }));
 }

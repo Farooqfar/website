@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const { staff } = await adminWrite(req, "staff", "staff", 30);
     const input = await readJson(req, staffActionSchema);
 
-    const devLink = mutateStore((data) => {
+    const devLink = await mutateStore((data) => {
       switch (input.action) {
         case "invite": {
           if (data.staff.some((s) => s.email.toLowerCase() === input.email)) {

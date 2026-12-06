@@ -11,8 +11,8 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "account");
     const input = await readJson(req, accountSchema.omit({ address: true }));
-    const customer = customerFor(session.customerId);
-    mutateStore((data) => {
+    const customer = await customerFor(session.customerId);
+    await mutateStore((data) => {
       const record = data.customers.find((c) => c.id === customer.id);
       if (!record) return;
       if (input.name) record.name = input.name;

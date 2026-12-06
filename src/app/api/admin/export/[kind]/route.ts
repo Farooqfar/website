@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCatalog } from "@/lib/catalog/source";
+import { catalogFrom } from "@/lib/catalog/source";
 import { roundMoney } from "@/lib/catalog/pricing";
 import { adminRead, counts, csv, customerTotals, netOf, productRows } from "@/lib/server/admin";
 import { ApiError, handle, rateLimit } from "@/lib/server/security";
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/admin/export
     const area = areaFor[kind];
     if (!area) throw new ApiError(404, "not_found", "There's no export with that name.");
     await adminRead(area);
-    const data = readStore();
+    const data = await readStore();
     const params = req.nextUrl.searchParams;
     const from = params.get("from");
     const to = params.get("to");
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/admin/export
         return csv(
           `${kind}-${stamp}.csv`,
           ["Product", "SKU", "Category", "Status", "Stock", "Low stock alert", "Retail price", "Trade from", "Stock value at retail"],
-          productRows(data).filter((p) => !picked.size || picked.has(p.slug)).map((p) => [p.name, p.sku, getCatalog().categories.find((c) => c.slug === p.categorySlug)?.name ?? p.categorySlug, p.status, p.madeToOrder ? "Made to order" : p.stock, p.lowStock, p.retail, p.tradeFrom, p.madeToOrder ? "" : roundMoney(p.stock * p.retail)]),
+          productRows(data).filter((p) => !picked.size || picked.has(p.slug)).map((p) => [p.name, p.sku, catalogFrom(data).categories.find((c) => c.slug === p.categorySlug)?.name ?? p.categorySlug, p.status, p.madeToOrder ? "Made to order" : p.stock, p.lowStock, p.retail, p.tradeFrom, p.madeToOrder ? "" : roundMoney(p.stock * p.retail)]),
         );
       case "quotes":
       case "quote-conversion":

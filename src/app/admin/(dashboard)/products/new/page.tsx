@@ -17,8 +17,8 @@ async function NewProduct({ searchParams }: { searchParams: Promise<Search> }) {
   const { staff, allowed } = await requireAdminPage("/admin/products/new", "products");
   if (!allowed) return <NoAccess area="products" />;
   const params = await searchParams;
-  const { categories, collections } = getCatalog();
-  const data = readStore();
+  const { categories, collections } = await getCatalog();
+  const data = await readStore();
 
   return (
     <NewProductForm

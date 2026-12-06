@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { catalogProduct } from "@/lib/catalog/source";
+import { productIn } from "@/lib/catalog/source";
 import { formatPrice } from "@/lib/format";
 import { pricingActionSchema } from "@/lib/forms/admin-schemas";
 import { adminWrite, cacheTags, expire } from "@/lib/server/admin";
@@ -17,7 +17,7 @@ export async function PATCH(req: NextRequest) {
     const { staff } = await adminWrite(req, "pricing", "pricing");
     const input = await readJson(req, pricingActionSchema, 32 * 1024);
 
-    mutateStore((data) => {
+    await mutateStore((data) => {
       switch (input.action) {
         case "minimums":
           data.settings.minOrderValue = input.minOrderValue;
@@ -36,7 +36,7 @@ export async function PATCH(req: NextRequest) {
           break;
         }
         case "tiers": {
-          const product = catalogProduct(input.slug);
+          const product = productIn(data, input.slug);
           if (!product) throw new ApiError(404, "not_found", "We couldn't find that product.");
           if (input.tiers[0].min !== 1) throw new ApiError(422, "first_tier", "The first tier starts at 1.");
           const tiers = input.tiers.map((t, i, list) => ({ min: t.min, max: i < list.length - 1 ? list[i + 1].min - 1 : null, price: t.price }));
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest) {
         }
         case "agreed_save": {
           const customer = data.customers.find((c) => c.id === input.customerId);
-          const product = catalogProduct(input.slug);
+          const product = productIn(data, input.slug);
           if (!customer) throw new ApiError(422, "customer", "Pick a customer.", { customerId: ["Pick a customer"] });
           if (!product) throw new ApiError(422, "product", "Pick a product.", { slug: ["Pick a product"] });
           const validUntil = input.validUntil ? new Date(`${input.validUntil}T23:59:59`).toISOString() : null;

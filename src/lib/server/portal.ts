@@ -10,19 +10,19 @@ const OPEN: Order["status"][] = ["awaiting_payment", "paid", "processing", "on_a
 
 export const isOpen = (o: Order) => OPEN.includes(o.status);
 
-export function ordersFor(customer: Pick<Customer, "id">): Order[] {
-  return readStore()
+export async function ordersFor(customer: Pick<Customer, "id">): Promise<Order[]> {
+  return (await readStore())
     .orders.filter((o) => o.customer.userId === customer.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function orderFor(customer: Pick<Customer, "id">, orderId: string): Order | null {
-  return readStore().orders.find((o) => o.id === orderId && o.customer.userId === customer.id) ?? null;
+export async function orderFor(customer: Pick<Customer, "id">, orderId: string): Promise<Order | null> {
+  return (await readStore()).orders.find((o) => o.id === orderId && o.customer.userId === customer.id) ?? null;
 }
 
-export function quotesFor(customer: Pick<Customer, "id" | "email">): Quote[] {
+export async function quotesFor(customer: Pick<Customer, "id" | "email">): Promise<Quote[]> {
   const email = customer.email.toLowerCase();
-  return readStore()
+  return (await readStore())
     .quotes.filter((q) => q.customer.userId === customer.id || q.customer.email.toLowerCase() === email)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -48,5 +48,10 @@ export function dueDate(order: Order) {
   return d.toISOString();
 }
 
-// The prefix is set under Payments and VAT in the admin
-export const invoiceNumber = (order: Order) => `${readStore().settings.invoicePrefix || "INV-"}${order.id.replace("AN-", "")}`;
+// The prefix is set under Payments and VAT in the admin: read it once with
+// invoicePrefix(), then number each invoice
+export async function invoicePrefix(): Promise<string> {
+  return (await readStore()).settings.invoicePrefix || "INV-";
+}
+
+export const invoiceNumber = (order: Order, prefix: string) => `${prefix}${order.id.replace("AN-", "")}`;

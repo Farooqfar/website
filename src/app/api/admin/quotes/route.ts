@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     const { staff } = await adminWrite(req, "quotes", "quotes-new", 30);
     const input = await readJson(req, newQuoteSchema);
     const now = new Date().toISOString();
-    const quote = mutateStore((data) => {
+    const quote = await mutateStore((data) => {
       const account = input.customerId ? data.customers.find((c) => c.id === input.customerId) : undefined;
       if (input.customerId && !account) throw new ApiError(422, "unknown_customer", "Pick a customer from the list.");
       const q: Quote = {

@@ -3,10 +3,10 @@ import { checkoutSchema } from "@/lib/forms/schemas";
 import { isCountry } from "@/lib/geo/countries";
 import { assertBasketReady, priceCheckout } from "@/lib/server/checkout";
 import { ApiError, guardWrite, handle, json, readJson } from "@/lib/server/security";
-import { logActivity, mutateStore } from "@/lib/server/store";
+import { logActivity, mutateStore, type StoreData } from "@/lib/server/store";
 import { toSessionState } from "@/lib/server/shop";
 import type { Order, OrderLine } from "@/lib/store/types";
-import { catalogProduct } from "@/lib/catalog/source";
+import { productIn } from "@/lib/catalog/source";
 import { formatPrice } from "@/lib/format";
 
 // POST /api/checkout: places the order. Prices are worked out again here
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
     const paymentStatus: Order["payment"]["status"] =
       input.payment === "account" ? "on_account" : online ? "paid" : "pending";
 
-    const order = mutateStore((data) => {
+    const order = await mutateStore((data) => {
       const id = `AN-${data.nextOrder}`;
       data.nextOrder += 1;
       const timeline: Order["timeline"] = [{ at: now, label: "Order placed", note: input.poNumber ? `PO ${input.poNumber}` : undefined }];
@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
           userId: customer?.id,
           type: customer?.type === "trade" && customer.status === "active" ? "trade" : "retail",
         },
-        lines: lines.map((l) => ({ ...l, sku: skuFor(l.slug) })),
+        lines: lines.map((l) => ({ ...l, sku: skuFor(data, l.slug) })),
         subtotal: quote.subtotal,
         discount: quote.discount,
         shipping: quote.shipping,
@@ -147,4 +147,4 @@ export async function POST(req: NextRequest) {
 }
 
 // The catalogue SKU for the invoice and the order lines
-const skuFor = (slug: string) => catalogProduct(slug)?.sku ?? "";
+const skuFor = (data: StoreData, slug: string) => productIn(data, slug)?.sku ?? "";

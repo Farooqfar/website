@@ -34,7 +34,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
   const { id } = await params;
   const { staff, allowed } = await requireAdminPage(`/admin/orders/${id}`, "orders");
   if (!allowed) return <NoAccess area="orders" />;
-  const data = readStore();
+  const data = await readStore();
   const order = data.orders.find((o) => o.id === id);
   if (!order) notFound();
 
@@ -229,7 +229,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[id]">
                 ...(order.payment.reference ? [{ label: "Reference", value: order.payment.reference }] : []),
                 ...(due ? [{ label: "Due", value: formatDate(due) }] : []),
                 { label: "Amount", value: money(order.total) },
-                { label: "Invoice", value: invoiceNumber(order) },
+                { label: "Invoice", value: invoiceNumber(order, data.settings.invoicePrefix || "INV-") },
               ]}
             />
             {order.status !== "cancelled" && (

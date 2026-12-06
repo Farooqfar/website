@@ -15,7 +15,7 @@ export async function PATCH(req: NextRequest) {
     const { staff } = await adminWrite(req, "settings", "settings");
     const input = await readJson(req, settingsSchema);
     const notifications = Object.fromEntries(Object.entries(input.notifications).filter(([k]) => emailKeys.has(k)));
-    mutateStore((data) => {
+    await mutateStore((data) => {
       const wasMaintenance = data.settings.maintenance;
       Object.assign(data.settings, { ...input, notifications: { ...data.settings.notifications, ...notifications } });
       logActivity(

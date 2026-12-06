@@ -45,7 +45,7 @@ async function CheckoutLoader() {
   const session = await readSession();
   if (!session || session.basket.length === 0) return <EmptyCheckout />;
   const customer = await currentCustomer();
-  const { settings } = readStore();
+  const { settings } = await readStore();
   const slim: CheckoutCustomer = customer
     ? {
         name: customer.name,

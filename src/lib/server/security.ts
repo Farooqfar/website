@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { isValidCsrf, readSession, type SessionData } from "@/lib/server/session";
+import { isValidCsrf, readSession, withSessionSaving, type SessionData } from "@/lib/server/session";
 import { siteConfig } from "@/config/site";
 
 // Shared guards for the API routes.
@@ -36,7 +36,8 @@ export function json(data: unknown, { status = 200, cache = "no-store" as CacheP
 // Unexpected errors are logged on the server and never shown in detail.
 export async function handle(run: () => Promise<Response>): Promise<Response> {
   try {
-    return await run();
+    // Saves any session the route changed (Redis only, see session.ts)
+    return await withSessionSaving(run);
   } catch (error) {
     // Let Next.js's own control-flow errors through (for example the signal
     // that stops prerendering when a handler reads the request)

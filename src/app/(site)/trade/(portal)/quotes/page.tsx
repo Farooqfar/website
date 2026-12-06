@@ -19,7 +19,7 @@ const sourceLabel: Record<string, string> = {
 
 async function Quotes() {
   const customer = await requireTradePage("/trade/quotes");
-  const quotes = quotesFor(customer);
+  const quotes = await quotesFor(customer);
   return (
     <>
       <PortalHeader

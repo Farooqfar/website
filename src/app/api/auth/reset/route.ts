@@ -11,12 +11,12 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     await guardWrite(req, "reset", { limit: 10, windowMs: 15 * 60_000 });
     const input = await readJson(req, resetSchema);
-    const customer = findCustomerByResetToken(input.token);
+    const customer = await findCustomerByResetToken(input.token);
     if (!customer) {
       throw new ApiError(400, "link_expired", "This link has expired or was already used. Ask for a new one.");
     }
     const passwordHash = await hashPassword(input.password);
-    mutateStore((data) => {
+    await mutateStore((data) => {
       const record = data.customers.find((c) => c.id === customer.id);
       if (!record) return;
       record.passwordHash = passwordHash;

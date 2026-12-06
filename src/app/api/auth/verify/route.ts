@@ -6,9 +6,9 @@ import { mutateStore } from "@/lib/server/store";
 // email as verified and opens the account with a confirmation.
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token") ?? "";
-  const customer = token.length >= 10 && token.length <= 100 ? findCustomerByVerifyToken(token) : undefined;
+  const customer = token.length >= 10 && token.length <= 100 ? await findCustomerByVerifyToken(token) : undefined;
   if (!customer) return NextResponse.redirect(new URL("/account/login?verify=expired", req.url), 303);
-  mutateStore((data) => {
+  await mutateStore((data) => {
     const record = data.customers.find((c) => c.id === customer.id);
     if (!record) return;
     record.emailVerified = true;

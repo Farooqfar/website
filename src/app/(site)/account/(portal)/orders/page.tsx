@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Orders" };
 
 async function Orders() {
   const customer = await requireCustomerPage("/account/orders");
-  const orders = ordersFor(customer);
+  const orders = await ordersFor(customer);
   return (
     <>
       <PortalHeader title="Orders" text="Every order with its invoice and tracking. Reorder any of them in one click." />

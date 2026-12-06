@@ -58,7 +58,7 @@ async function Reports({ searchParams }: { searchParams: Promise<Search> }) {
   if (!allowed) return <NoAccess area="reports" />;
   const params = await searchParams;
   const period = periodOf(one(params.period));
-  const data = readStore();
+  const data = await readStore();
   const inPeriod = (o: Order, from: Date, to: Date) => {
     const t = new Date(o.createdAt).getTime();
     return t >= from.getTime() && t < to.getTime();
@@ -71,7 +71,7 @@ async function Reports({ searchParams }: { searchParams: Promise<Search> }) {
   const discounts = roundMoney(orders.reduce((s, o) => s + o.discount, 0));
   const exports = orders.filter((o) => o.zone !== "uk").length;
 
-  const catalog = getCatalog();
+  const catalog = await getCatalog();
   const categoryOf = new Map(catalog.products.map((p) => [p.slug, p.categorySlug]));
   const categoryName = new Map(catalog.categories.map((c) => [c.slug, c.name]));
   const byCategory = new Map<string, number>();

@@ -18,8 +18,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 async function Categories() {
   const { staff, allowed } = await requireAdminPage("/admin/categories", "products");
   if (!allowed) return <NoAccess area="categories" />;
-  const { categories, collections, products } = getCatalog();
-  const edits = readStore().productEdits;
+  const { categories, collections, products } = await getCatalog();
+  const edits = (await readStore()).productEdits;
   const change = canChange(staff.role, "products");
   const live = categories.filter((c) => !c.hidden).length;
 

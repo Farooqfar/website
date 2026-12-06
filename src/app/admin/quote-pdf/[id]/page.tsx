@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Quotation preview" };
 async function QuotePdf({ params }: { params: PageProps<"/admin/quote-pdf/[id]">["params"] }) {
   const { id } = await params;
   await requireAdminPage(`/admin/quote-pdf/${id}`, "quotes");
-  const data = readStore();
+  const data = await readStore();
   const quote = data.quotes.find((q) => q.id === id);
   if (!quote) notFound();
   const account = quote.customer.userId ? data.customers.find((c) => c.id === quote.customer.userId) : undefined;

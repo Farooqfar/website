@@ -35,8 +35,8 @@ async function Products({ searchParams }: { searchParams: Promise<Search> }) {
   const q = one(params.q).trim().toLowerCase();
   const page = Math.max(1, Number.parseInt(one(params.page), 10) || 1);
 
-  const data = readStore();
-  const { categories } = getCatalog();
+  const data = await readStore();
+  const { categories } = await getCatalog();
   const categoryName = new Map(categories.map((c) => [c.slug, c.name]));
   const all = productRows(data);
   const filtered = all.filter(

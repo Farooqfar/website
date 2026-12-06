@@ -57,7 +57,7 @@ async function Invoice({ params }: { params: PageProps<"/invoices/[id]">["params
   const { id } = await params;
   const [customer, staff] = await Promise.all([currentCustomer(), currentStaff()]);
   if (!customer && !staff) redirect(`/account/login?next=${encodeURIComponent(`/invoices/${id}`)}`);
-  const { orders, settings } = readStore();
+  const { orders, settings } = await readStore();
   const order = orders.find((o) => o.id === id && (staff || o.customer.userId === customer?.id));
   if (!order) notFound();
   const due = dueDate(order);
@@ -103,7 +103,7 @@ async function Invoice({ params }: { params: PageProps<"/invoices/[id]">["params
             <h1 className="text-[32px]/[1.1] font-light text-navy">Invoice</h1>
             <dl className="mt-3 grid grid-cols-[auto_auto] justify-end gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted">Invoice</dt>
-              <dd className="font-semibold text-ink">{invoiceNumber(order)}</dd>
+              <dd className="font-semibold text-ink">{invoiceNumber(order, settings.invoicePrefix || "INV-")}</dd>
               <dt className="text-muted">Order</dt>
               <dd className="text-ink">{order.id}</dd>
               <dt className="text-muted">Date</dt>
@@ -185,7 +185,7 @@ async function Invoice({ params }: { params: PageProps<"/invoices/[id]">["params
           <p>
             Payment: {paymentLabels[order.payment.method]}
             {order.payment.status === "paid" && " · Paid with thanks"}
-            {order.payment.status === "on_account" && due && ` · Please pay by ${formatDate(due)}, quoting ${invoiceNumber(order)}`}
+            {order.payment.status === "on_account" && due && ` · Please pay by ${formatDate(due)}, quoting ${invoiceNumber(order, settings.invoicePrefix || "INV-")}`}
             {order.payment.status === "refunded" && " · Refunded"}
           </p>
           {settings.invoiceFooter && <p className="mt-2 whitespace-pre-line">{settings.invoiceFooter}</p>}

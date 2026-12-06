@@ -4,14 +4,15 @@ import { Suspense } from "react";
 import Icon from "@/components/ui/Icon";
 import { EmptyState, PortalHeader, PortalSkeleton, StatCard } from "@/components/portal/PortalUI";
 import { requireTradePage } from "@/lib/server/auth";
-import { creditUsed, dueDate, invoiceNumber, ordersFor } from "@/lib/server/portal";
+import { creditUsed, dueDate, invoiceNumber, invoicePrefix, ordersFor } from "@/lib/server/portal";
 import { formatDate, formatPrice } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Invoices" };
 
 async function Invoices() {
   const customer = await requireTradePage("/trade/invoices");
-  const orders = ordersFor(customer).filter((o) => o.status !== "cancelled");
+  const [all, prefix] = await Promise.all([ordersFor(customer), invoicePrefix()]);
+  const orders = all.filter((o) => o.status !== "cancelled");
   const now = new Date().toISOString();
   const unpaid = orders.filter((o) => o.payment.status === "on_account" && o.status !== "refunded");
   const overdue = unpaid.filter((o) => (dueDate(o) ?? now) < now);
@@ -51,7 +52,7 @@ async function Invoices() {
                     o.payment.status === "refunded" ? "Refunded" : o.payment.status === "on_account" ? (isOverdue ? "Overdue" : "Unpaid") : "Paid";
                   return (
                     <tr key={o.id} className="group border-b border-[#eef1f5] hover:bg-[#f8fafc]">
-                      <td className="py-3.5 pr-4 font-semibold text-navy">{invoiceNumber(o)}</td>
+                      <td className="py-3.5 pr-4 font-semibold text-navy">{invoiceNumber(o, prefix)}</td>
                       <td className="py-3.5 pr-4">
                         <Link href={`/trade/orders/${o.id}`} className="text-body underline-offset-2 hover:text-navy hover:underline">
                           {o.id}

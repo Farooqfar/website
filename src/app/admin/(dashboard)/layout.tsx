@@ -12,19 +12,19 @@ import { readStore } from "@/lib/server/store";
 async function Sidebar() {
   const staff = await currentStaff();
   if (!staff) return null;
-  return <AdminNav role={staff.role} name={staff.name} counts={navCounts(readStore())} />;
+  return <AdminNav role={staff.role} name={staff.name} counts={navCounts(await readStore())} />;
 }
 
 async function MobileNav() {
   const staff = await currentStaff();
   if (!staff) return null;
-  return <AdminMobileNav role={staff.role} name={staff.name} counts={navCounts(readStore())} />;
+  return <AdminMobileNav role={staff.role} name={staff.name} counts={navCounts(await readStore())} />;
 }
 
 async function TopbarEnd() {
   const staff = await currentStaff();
   if (!staff) return null;
-  const activity = readStore().activity.slice(0, 8);
+  const activity = (await readStore()).activity.slice(0, 8);
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" });
   const unseen = !!activity[0] && requestTime() - new Date(activity[0].at).getTime() < 6 * 60 * 60 * 1000 && activity[0].who !== staff.name;
   return (

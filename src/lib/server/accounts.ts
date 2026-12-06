@@ -14,19 +14,19 @@ import { readStore, type CustomerRecord } from "@/lib/server/store";
 
 export const RESET_TTL_MS = 60 * 60 * 1000;
 
-export function findCustomerByEmail(email: string): CustomerRecord | undefined {
+export async function findCustomerByEmail(email: string): Promise<CustomerRecord | undefined> {
   const needle = email.trim().toLowerCase();
-  return readStore().customers.find((c) => c.email.toLowerCase() === needle);
+  return (await readStore()).customers.find((c) => c.email.toLowerCase() === needle);
 }
 
-export function findCustomerByResetToken(token: string): CustomerRecord | undefined {
+export async function findCustomerByResetToken(token: string): Promise<CustomerRecord | undefined> {
   const hash = hashToken(token);
-  return readStore().customers.find((c) => c.resetToken?.hash === hash && c.resetToken.expiresAt > Date.now());
+  return (await readStore()).customers.find((c) => c.resetToken?.hash === hash && c.resetToken.expiresAt > Date.now());
 }
 
-export function findCustomerByVerifyToken(token: string): CustomerRecord | undefined {
+export async function findCustomerByVerifyToken(token: string): Promise<CustomerRecord | undefined> {
   const hash = hashToken(token);
-  return readStore().customers.find((c) => c.verifyToken === hash);
+  return (await readStore()).customers.find((c) => c.verifyToken === hash);
 }
 
 export const newCustomerId = () => `c-${randomUUID().slice(0, 8)}`;

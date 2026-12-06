@@ -17,10 +17,10 @@ async function CategoryEdit({ params }: { params: PageProps<"/admin/categories/[
   const { slug } = await params;
   const { staff, allowed } = await requireAdminPage(`/admin/categories/${slug}`, "products");
   if (!allowed) return <NoAccess area="categories" />;
-  const { categories, collections, products } = getCatalog();
+  const { categories, collections, products } = await getCatalog();
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
-  const data = readStore();
+  const data = await readStore();
   const entry = data.catalog?.categories[slug];
   const change = canChange(staff.role, "products");
   const library = pictureLibrary();

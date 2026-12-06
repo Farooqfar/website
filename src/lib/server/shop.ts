@@ -6,7 +6,7 @@ import type { Product } from "@/lib/catalog/types";
 import { quantityWithUnit } from "@/lib/format";
 import { ApiError } from "@/lib/server/security";
 import { csrfTokenFor, type SessionData, type StoredLine } from "@/lib/server/session";
-import { listDiscount, readStore } from "@/lib/server/store";
+import { discountIn, readStore } from "@/lib/server/store";
 import {
   COMPARE_LIMIT,
   type AccountSummary,
@@ -126,9 +126,9 @@ const sameSelection = (a: Selection, b: Selection) =>
   JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
 // Staff can sell a product to retail shoppers only, trade accounts only, or both
-function assertSoldTo(session: SessionData, slug: string) {
-  const channels = salesChannels(slug);
-  const buyer = session.customerId ? readStore().customers.find((c) => c.id === session.customerId) : undefined;
+async function assertSoldTo(session: SessionData, slug: string) {
+  const channels = await salesChannels(slug);
+  const buyer = session.customerId ? (await readStore()).customers.find((c) => c.id === session.customerId) : undefined;
   const trade = buyer?.type === "trade" && buyer.status === "active";
   if (trade && !channels.trade) {
     throw new ApiError(422, "not_sold", "This product isn't sold online to trade accounts. Ask us for a quote.");
@@ -140,7 +140,7 @@ function assertSoldTo(session: SessionData, slug: string) {
 
 export async function addToBasket(session: SessionData, slug: string, quantity: number, selection: Selection) {
   const product = await requireProduct(slug);
-  assertSoldTo(session, slug);
+  await assertSoldTo(session, slug);
   const checked = validateSelection(product, selection);
   const existing = session.basket.find((l) => l.slug === slug && sameSelection(l.selection, checked.selection));
   const nextQuantity = (existing?.quantity ?? 0) + quantity;
@@ -199,10 +199,10 @@ export async function changeCompare(
 
 // A price agreed with this customer for this product (Pricing in the admin)
 // wins over every price list while it's valid
-function agreedPrice(customerId: string | undefined, slug: string): number | null {
+async function agreedPrice(customerId: string | undefined, slug: string): Promise<number | null> {
   if (!customerId) return null;
   const now = Date.now();
-  const deal = readStore().customerPrices.find(
+  const deal = (await readStore()).customerPrices.find(
     (p) => p.customerId === customerId && p.slug === slug && (!p.validUntil || new Date(p.validUntil).getTime() > now),
   );
   return deal ? deal.price : null;
@@ -211,7 +211,7 @@ function agreedPrice(customerId: string | undefined, slug: string): number | nul
 async function buildLine(line: StoredLine, discount: number, customerId?: string): Promise<BasketLine | null> {
   const product = await getProduct(line.slug);
   if (!product) return null;
-  const agreed = agreedPrice(customerId, product.slug);
+  const agreed = await agreedPrice(customerId, product.slug);
   // A wider tape or longer cone adds its extra to every tier
   const tiers = priceTiers(withExtra(product.tiers, choiceExtra(product.choices, line.selection)), discount);
   const { details } = (() => {
@@ -244,9 +244,10 @@ export async function buildBasket(lines: StoredLine[], discount = 0, customerId?
   return { lines: built, count: built.length, subtotal, vat, total: roundMoney(subtotal + vat) };
 }
 
-export function accountSummary(customerId: string | undefined): AccountSummary | null {
+export async function accountSummary(customerId: string | undefined): Promise<AccountSummary | null> {
   if (!customerId) return null;
-  const c = readStore().customers.find((x) => x.id === customerId);
+  const data = await readStore();
+  const c = data.customers.find((x) => x.id === customerId);
   if (!c || c.status === "rejected" || c.status === "suspended") return null;
   return {
     name: c.name,
@@ -257,13 +258,13 @@ export function accountSummary(customerId: string | undefined): AccountSummary |
     status: c.status,
     emailVerified: c.emailVerified,
     priceList: c.priceList,
-    discount: c.type === "trade" && c.status === "active" ? listDiscount(c.priceList) : 0,
+    discount: c.type === "trade" && c.status === "active" ? discountIn(data, c.priceList) : 0,
     terms: c.terms,
   };
 }
 
 export async function toSessionState(session: SessionData): Promise<SessionState> {
-  const account = accountSummary(session.customerId);
+  const account = await accountSummary(session.customerId);
   return {
     csrfToken: csrfTokenFor(session),
     account,

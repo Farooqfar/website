@@ -32,7 +32,7 @@ async function StaffPage({ searchParams }: { searchParams: Promise<Search> }) {
   if (!allowed) return <NoAccess area="staff and roles" />;
   const params = await searchParams;
   const fullLog = one(params.log) === "all";
-  const data = readStore();
+  const data = await readStore();
   const change = canChange(me.role, "staff");
   const team = [...data.staff].sort((a, b) => (a.status === "invited" ? 1 : 0) - (b.status === "invited" ? 1 : 0) || ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
   const rolesInUse = new Set(team.map((s) => s.role)).size;

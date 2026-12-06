@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { adminLoginSchema } from "@/lib/forms/admin-schemas";
 import { safeNext } from "@/lib/server/accounts";
+import { ensureOwner, isOwnerLogin } from "@/lib/server/owner";
 import { verifyOrWaste } from "@/lib/server/password";
 import { ApiError, guardWrite, handle, json, readJson } from "@/lib/server/security";
 import { rotateSession } from "@/lib/server/session";
@@ -14,14 +15,19 @@ export async function POST(req: NextRequest) {
     const session = await guardWrite(req, "admin-login", { limit: 8, windowMs: 10 * 60_000 });
     const input = await readJson(req, adminLoginSchema);
     const needle = input.email.toLowerCase();
-    const staff = readStore().staff.find((s) => s.email.toLowerCase() === needle && s.status !== "invited");
-    const ok = await verifyOrWaste(input.password, staff?.passwordHash || undefined);
+    let staff = (await readStore()).staff.find((s) => s.email.toLowerCase() === needle && s.status !== "invited");
+    let ok = await verifyOrWaste(input.password, staff?.passwordHash || undefined);
+    // The owner's sign-in from ADMIN_EMAIL and ADMIN_PASSWORD (see owner.ts)
+    if (!ok && isOwnerLogin(input.email, input.password)) {
+      staff = await mutateStore(ensureOwner);
+      ok = true;
+    }
     if (!staff || !ok) {
       throw new ApiError(401, "invalid_login", "That email and password don't match a staff account.");
     }
     const next = await rotateSession(session);
     next.staffId = staff.id;
-    mutateStore((data) => {
+    await mutateStore((data) => {
       const record = data.staff.find((s) => s.id === staff.id);
       if (record) record.lastActiveAt = new Date().toISOString();
       logActivity(data, staff.name, "signed in to the admin");

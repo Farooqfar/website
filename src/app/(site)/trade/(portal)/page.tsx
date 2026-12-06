@@ -21,8 +21,8 @@ const shortcuts: { label: string; text: string; href: string; icon: IconName }[]
 
 async function Dashboard() {
   const customer = await requireTradePage("/trade");
-  const orders = ordersFor(customer);
-  const quotes = quotesFor(customer);
+  const orders = await ordersFor(customer);
+  const quotes = await quotesFor(customer);
   const used = creditUsed(orders);
   const open = orders.filter(isOpen);
   const yearStart = new Date(new Date().getFullYear(), 0, 1);

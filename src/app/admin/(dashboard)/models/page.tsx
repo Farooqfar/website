@@ -23,8 +23,8 @@ const rules = [
 async function Models() {
   const { staff, allowed } = await requireAdminPage("/admin/models", "products");
   if (!allowed) return <NoAccess area="3D models" />;
-  const data = readStore();
-  const bySlug = new Map(getCatalog().products.map((p) => [p.slug, p]));
+  const data = await readStore();
+  const bySlug = new Map((await getCatalog()).products.map((p) => [p.slug, p]));
   const rows: ModelRow[] = data.models.map((m) => {
     const p = bySlug.get(m.slug);
     return { ...m, product: data.productEdits[m.slug]?.name ?? p?.name ?? m.slug, image: p?.image.src ?? "/images/brand/an-logo.png" };

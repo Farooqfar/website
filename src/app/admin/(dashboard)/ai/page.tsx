@@ -15,7 +15,7 @@ const reasonTone = (r: string) => (/unhappy/i.test(r) ? "red" : /staff/i.test(r)
 async function Ai() {
   const { staff, allowed } = await requireAdminPage("/admin/ai", "ai");
   if (!allowed) return <NoAccess area="AI assistants" />;
-  const data = readStore();
+  const data = await readStore();
   const ai = data.ai;
   const change = canChange(staff.role, "ai");
   const live = ai.assistants.filter((a) => a.live).length;
@@ -26,7 +26,7 @@ async function Ai() {
   // What the assistants may answer from: all of it is store data the admin
   // already edits, so it is always current
   const sources = [
-    { icon: "box" as const, name: "Product catalogue", note: "Prices, stock and sizes", type: "Store data", items: getCatalog().products.length, synced: edits[0] ?? null },
+    { icon: "box" as const, name: "Product catalogue", note: "Prices, stock and sizes", type: "Store data", items: (await getCatalog()).products.length, synced: edits[0] ?? null },
     { icon: "chat" as const, name: "FAQs", note: "From the Content section", type: "Store content", items: data.content.faqs.filter((f) => f.published).length, synced: null },
     { icon: "notebook" as const, name: "Buying guides and blog", note: "Published posts only", type: "Store content", items: data.content.posts.filter((p) => p.status === "live").length, synced: latestPost?.updatedAt ?? null },
     { icon: "delivery" as const, name: "Delivery rates and times", note: "From Shipping zones", type: "Store settings", items: data.shipping.filter((z) => z.active).length, synced: null },

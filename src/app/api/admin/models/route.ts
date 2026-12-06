@@ -12,7 +12,7 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const { staff } = await adminWrite(req, "products", "models");
     const input = await readJson(req, modelActionSchema);
-    const model = mutateStore((data) => {
+    const model = await mutateStore((data) => {
       const m = data.models.find((x) => x.id === input.id);
       if (!m) throw new ApiError(404, "not_found", "We couldn't find that model.");
       if (input.action === "offline") {

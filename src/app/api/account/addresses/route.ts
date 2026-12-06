@@ -8,8 +8,8 @@ import type { Address } from "@/lib/store/types";
 
 const MAX_ADDRESSES = 10;
 
-function save(customerId: string | undefined, change: (list: Address[]) => Address[]) {
-  const customer = customerFor(customerId);
+async function save(customerId: string | undefined, change: (list: Address[]) => Address[]) {
+  const customer = await customerFor(customerId);
   return mutateStore((data) => {
     const record = data.customers.find((c) => c.id === customer.id);
     if (!record) throw new ApiError(404, "not_found", "Account not found.");
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "addresses");
     const input = await readJson(req, z.object({ address: addressSchema, makeDefault: z.boolean().optional() }).strict());
-    const addresses = save(session.customerId, (list) => {
+    const addresses = await save(session.customerId, (list) => {
       if (list.length >= MAX_ADDRESSES) {
         throw new ApiError(422, "too_many", `You can save up to ${MAX_ADDRESSES} addresses. Remove one first.`);
       }
@@ -39,7 +39,7 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "addresses");
     const { index } = await readJson(req, z.object({ index: z.number().int().min(0).max(MAX_ADDRESSES) }).strict());
-    const addresses = save(session.customerId, (list) => {
+    const addresses = await save(session.customerId, (list) => {
       if (!list[index]) throw new ApiError(404, "not_found", "That address is no longer saved.");
       return [list[index], ...list.filter((_, i) => i !== index)];
     });
@@ -52,7 +52,7 @@ export async function DELETE(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "addresses");
     const { index } = await readJson(req, z.object({ index: z.number().int().min(0).max(MAX_ADDRESSES) }).strict());
-    const addresses = save(session.customerId, (list) => list.filter((_, i) => i !== index));
+    const addresses = await save(session.customerId, (list) => list.filter((_, i) => i !== index));
     return json({ addresses });
   });
 }

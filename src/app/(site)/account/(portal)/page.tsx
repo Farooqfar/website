@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Overview" };
 async function Overview() {
   const customer = await requireCustomerPage("/account");
   const session = await readSession();
-  const orders = ordersFor(customer);
+  const orders = await ordersFor(customer);
   const open = orders.filter(isOpen);
   const address = customer.addresses[0];
   const saved = session?.saved.length ?? 0;

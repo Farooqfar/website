@@ -13,15 +13,15 @@ export async function GET(req: NextRequest) {
   return handle(async () => {
     rateLimit(req, "sku-lookup", 120, 60_000);
     const session = await readSession();
-    const customer = tradeCustomerFor(session?.customerId);
-    const discount = listDiscount(customer.priceList);
+    const customer = await tradeCustomerFor(session?.customerId);
+    const discount = await listDiscount(customer.priceList);
     const skus = (req.nextUrl.searchParams.get("skus") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
       .slice(0, 50);
-    const items = skus.map((sku) => {
-      const p = getProductBySku(sku);
+    const items = await Promise.all(skus.map(async (sku) => {
+      const p = await getProductBySku(sku);
       if (!p) return { sku, found: false as const };
       const tiers = priceTiers(p.tiers, discount);
       return {
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
         tiers,
         price: unitPriceFor(tiers, p.minOrder),
       };
-    });
+    }));
     return json({ items });
   });
 }

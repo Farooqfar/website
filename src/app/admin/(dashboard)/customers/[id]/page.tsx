@@ -19,8 +19,8 @@ async function CustomerDetail({ params }: { params: PageProps<"/admin/customers/
   const { id } = await params;
   const { staff, allowed } = await requireAdminPage(`/admin/customers/${id}`, "customers");
   if (!allowed) return <NoAccess area="customers" />;
-  const data = readStore();
-  const catalogName = new Map(getCatalog().products.map((p) => [p.slug, p.name]));
+  const data = await readStore();
+  const catalogName = new Map((await getCatalog()).products.map((p) => [p.slug, p.name]));
   const c = data.customers.find((x) => x.id === id);
   if (!c) notFound();
 

@@ -13,7 +13,7 @@ export async function PATCH(req: NextRequest) {
     if (!Object.values(input.payments).some(Boolean)) {
       throw new ApiError(422, "no_methods", "Keep at least one way to pay switched on.");
     }
-    mutateStore((data) => {
+    await mutateStore((data) => {
       Object.assign(data.settings, { ...input, vatNumber: input.vatNumber.replace(/\s/g, "").toUpperCase() });
       logActivity(data, staff.name, "changed payments and VAT");
     });

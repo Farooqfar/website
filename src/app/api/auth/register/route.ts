@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "register", { limit: 5, windowMs: 60 * 60_000 });
     const input = await readJson(req, registerSchema);
-    if (findCustomerByEmail(input.email)) {
+    if (await findCustomerByEmail(input.email)) {
       throw new ApiError(409, "email_taken", "Check the form.", {
         email: ["There's already an account with this email. Sign in, or reset your password."],
       });
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     const verify = oneTimeLink(req, "/api/auth/verify", "Email verification");
     const trade = input.accountType === "trade";
 
-    const customer = mutateStore((data) => {
+    const customer = await mutateStore((data) => {
       const record = {
         id: newCustomerId(),
         email: input.email,

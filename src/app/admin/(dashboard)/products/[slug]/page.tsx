@@ -20,12 +20,12 @@ async function ProductEdit({ params }: { params: PageProps<"/admin/products/[slu
   const { slug } = await params;
   const { staff, allowed } = await requireAdminPage(`/admin/products/${slug}`, "products");
   if (!allowed) return <NoAccess area="products" />;
-  const { categories, collections, products, custom } = getCatalog();
+  const { categories, collections, products, custom } = await getCatalog();
   const base = products.find((p) => p.slug === slug);
   if (!base) notFound();
   const isCustom = custom.has(slug);
   const change = canChange(staff.role, "products");
-  const data = readStore();
+  const data = await readStore();
   const e = data.productEdits[slug];
   const model = data.models.find((m) => m.slug === slug);
   // Units on open orders that haven't left yet

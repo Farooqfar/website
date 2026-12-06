@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { canView } from "@/config/admin";
 import { roundMoney } from "@/lib/catalog/pricing";
-import { getCatalog } from "@/lib/catalog/source";
+import { catalogFrom } from "@/lib/catalog/source";
 import { cacheTags } from "@/lib/query/keys";
 import { currentStaff, staffFor } from "@/lib/server/auth";
 import { guardWrite } from "@/lib/server/security";
@@ -36,15 +36,15 @@ export async function requireAdminPage(next: string, area?: AdminArea): Promise<
 // Admin writes: same origin, rate limit, CSRF, then the role check
 export async function adminWrite(req: NextRequest, area: AdminArea | undefined, name: string, limit = 120) {
   const session = await guardWrite(req, `admin-${name}`, { limit, windowMs: 60_000 });
-  const staff = staffFor(session.staffId, area);
+  const staff = await staffFor(session.staffId, area);
   return { session, staff };
 }
 
 // Admin reads from API routes (search, exports)
 export async function adminRead(area?: AdminArea): Promise<Staff> {
   const session = await readSession();
-  const staff = staffFor(session?.staffId);
-  if (area && !canView(staff.role, area)) staffFor(session?.staffId, area);
+  const staff = await staffFor(session?.staffId);
+  if (area && !canView(staff.role, area)) await staffFor(session?.staffId, area);
   return staff;
 }
 
@@ -190,7 +190,7 @@ export function owedByCustomer(data: StoreData) {
 
 // Product facts the admin lists show next to the catalogue's own data
 export function productRows(data: StoreData) {
-  const { products, custom } = getCatalog();
+  const { products, custom } = catalogFrom(data);
   return products.map((p) => {
     const e = data.productEdits[p.slug];
     const tiers = e?.tiers?.length ? e.tiers : p.tiers;

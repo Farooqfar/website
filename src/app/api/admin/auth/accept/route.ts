@@ -13,12 +13,12 @@ export async function POST(req: NextRequest) {
     const session = await guardWrite(req, "admin-accept", { limit: 10, windowMs: 10 * 60_000 });
     const input = await readJson(req, acceptInviteSchema);
     const hash = hashToken(input.token);
-    const invited = readStore().staff.find((s) => s.inviteToken?.hash === hash && s.inviteToken.expiresAt > Date.now());
+    const invited = (await readStore()).staff.find((s) => s.inviteToken?.hash === hash && s.inviteToken.expiresAt > Date.now());
     if (!invited) {
       throw new ApiError(410, "invite_expired", "This invite link has expired or was already used. Ask a super admin to send a new one.");
     }
     const passwordHash = await hashPassword(input.password);
-    mutateStore((data) => {
+    await mutateStore((data) => {
       const record = data.staff.find((s) => s.id === invited.id);
       if (!record) throw new ApiError(410, "invite_expired", "This invite is no longer valid.");
       record.passwordHash = passwordHash;

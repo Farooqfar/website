@@ -10,13 +10,13 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     await guardWrite(req, "forgot", { limit: 5, windowMs: 15 * 60_000 });
     const input = await readJson(req, forgotSchema);
-    const customer = findCustomerByEmail(input.email);
+    const customer = await findCustomerByEmail(input.email);
     let devLink: string | undefined;
     if (customer && customer.status !== "rejected" && customer.status !== "suspended") {
       const path = input.portal === "trade" ? "/account/reset-password?portal=trade" : "/account/reset-password";
       const link = oneTimeLink(req, path, "Password reset");
       devLink = link.devLink;
-      mutateStore((data) => {
+      await mutateStore((data) => {
         const record = data.customers.find((c) => c.id === customer.id);
         if (record) record.resetToken = { hash: link.hash, expiresAt: Date.now() + RESET_TTL_MS };
       });

@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Order" };
 async function Order({ params }: { params: PageProps<"/account/orders/[id]">["params"] }) {
   const { id } = await params;
   const customer = await requireCustomerPage(`/account/orders/${id}`);
-  const order = orderFor(customer, id);
+  const order = await orderFor(customer, id);
   if (!order) notFound();
   return <OrderDetail order={order} back={{ label: "All orders", href: "/account/orders" }} invoiceHref={`/invoices/${order.id}`} />;
 }

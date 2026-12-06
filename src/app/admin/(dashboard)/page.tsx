@@ -22,7 +22,7 @@ import {
 import { ApplicationActions } from "@/components/admin/CustomerActions";
 import RevenueChart from "@/components/admin/RevenueChart";
 import { canView } from "@/config/admin";
-import { catalogProduct } from "@/lib/catalog/source";
+import { productIn } from "@/lib/catalog/source";
 import { monthlyRevenue, periodSummary, requestTime, requireAdminPage, topProducts } from "@/lib/server/admin";
 import { readStore } from "@/lib/server/store";
 import { orderStatusLabels, quoteStatusLabels, type QuoteStatus } from "@/lib/store/types";
@@ -43,7 +43,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
   const params = await searchParams;
   const range = RANGES.find((r) => r.value === params.range)?.value ?? "30";
   const days = Number(range);
-  const data = readStore();
+  const data = await readStore();
   const period = periodSummary(data, days);
   const now = requestTime();
   const since = now - days * DAY;
@@ -83,7 +83,7 @@ async function Overview({ searchParams }: { searchParams: PageProps<"/admin">["s
   const liveModels = models.filter((m) => m.status === "live").length;
   const reviewModels = models.filter((m) => m.status === "review" || m.status === "too_large").length;
   const heroModel = models.find((m) => m.status === "live");
-  const heroImage = heroModel ? catalogProduct(heroModel.slug)?.image : undefined;
+  const heroImage = heroModel ? productIn(data, heroModel.slug)?.image : undefined;
   const ai = data.ai;
 
   return (

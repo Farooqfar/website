@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Payments and VAT" };
 async function Payments() {
   const { staff, allowed } = await requireAdminPage("/admin/payments", "settings");
   if (!allowed) return <NoAccess area="payments and VAT" />;
-  const data = readStore();
+  const data = await readStore();
   const owed = [...owedByCustomer(data).values()];
   const latest = data.orders.reduce<(typeof data.orders)[number] | null>((a, o) => (!a || o.createdAt > a.createdAt ? o : a), null);
 

@@ -128,7 +128,11 @@ public/
 - **Cursor:** `globals.css` gives every link, button, label and `[role=button]` the pointer cursor; disabled controls get `not-allowed`. Button presses animate through the global `PressFeedback` (opt out with `data-press="off"`).
 - **Admin pages** (`src/app/admin/(dashboard)`): a server component inside `<Suspense fallback={<AdminSkeleton />}>` that calls `requireAdminPage(path, area)` and shows `<NoAccess>` when the role can't see the area. `[id]` pages use `export const instant = false` and static `metadata` (no `generateMetadata`). Read the clock with `requestTime()` from `lib/server/admin.ts`, not `Date.now()` (the React purity lint rule).
 - **Admin writes** go through `adminWrite()` (guardWrite + role check) and end with `expire(cacheTags.…)`, so the storefront shows the change on the next request. On the client use `useAdminAction`; when the toast depends on the action, call `toast.success` in `onSuccess` (the `success` option captures render-time state).
-- **Store data** lives in `.data/store.json` (git-ignored) until the database arrives. `lib/server/seed.ts` builds it; bump `STORE_VERSION` to reseed (this wipes local changes). The folder comes from `lib/server/data-dir.ts`: on Vercel or AWS Lambda it is the temp folder instead (the app folder is read-only there). If the folder can't be written at all, the store keeps its data in memory rather than failing. Never write files anywhere else on the server.
+- **Store data** lives in `.data/store.json` (git-ignored) until the database arrives. `lib/server/seed.ts` builds it; bump `STORE_VERSION` to reseed (this wipes local changes, and the live Redis copy too). The folder comes from `lib/server/data-dir.ts`: on Vercel or AWS Lambda it is the temp folder instead (the app folder is read-only there). If the folder can't be written at all, the store keeps its data in memory rather than failing. Never write files anywhere else on the server.
+- **Redis (live site):** when `KV_REST_API_URL` and `KV_REST_API_TOKEN` are set (Vercel's Upstash integration), the store is one JSON value in Redis (`an:store`, revision in `an:store:rev`) and sessions are `an:session:<id>` (`lib/server/redis.ts`, plain fetch to the REST API). Locally they are empty, so the file and in-memory sessions are used.
+  - `readStore()`, `mutateStore()`, `getCatalog()`, `catalogProduct()`, `listDiscount()` are **async**: always `await` them. With data already in hand use `catalogFrom(data)`, `productIn(data, slug)` or `discountIn(data, list)`.
+  - A `mutateStore()` callback must be synchronous and only change its draft: with Redis it can run again if another server saved first.
+  - API routes change the session object in place; `handle()` saves changed sessions to Redis when the route finishes (`withSessionSaving` in `session.ts`). Every API route that touches the session must go through `handle()`.
 - **Fixed overlays inside the admin top bar** must be portalled to `<body>`: the bar's `backdrop-blur` makes it the containing block for `position: fixed`.
 - **Admin grids** start with `grid-cols-[minmax(0,1fr)]` so wide tables scroll inside their card instead of widening the page on phones.
 - **Table scrollers** (`overflow-x-auto` around a table) also need `relative`. Without it, `sr-only` labels inside the table escape the scroller and widen the page on phones.
@@ -148,10 +152,10 @@ public/
 - `npm install` is slow on this machine (the first install took about 15 min), so run it in the background.
 - **Vercel** (`aandn.vercel.app`, deployed from GitHub `Farooqfar/website`):
   - `SESSION_SECRET` (32+ characters) must be set in the Vercel project's Environment Variables, or every page that uses the session fails in production;
-  - store data and uploads go to `/tmp`, so each server instance starts from the seed and admin changes don't last;
-  - sessions are in memory per instance, so a basket can reset;
-  - demo sign-ins are off in production.
-  - Real persistence needs the database, object storage and Redis.
+  - Upstash Redis is connected to the Vercel project (Production and Preview), which gives every server the same sessions, baskets, orders, accounts and admin changes. Without it each Vercel server has its own memory and temp folder, so baskets emptied at checkout (seen on 2026-12-06);
+  - admin uploads still go to each server's `/tmp`, so an uploaded picture may not show until object storage is added;
+  - demo sign-ins are off in production. The GitHub repo is public, so `DEMO_PASSWORD` in `seed.ts` is visible to anyone: never turn demo sign-ins on in production. The live admin signs in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (Vercel variables, see `lib/server/owner.ts`); the first sign-in creates that super admin account;
+  - a live store starts with no staff, orders or quotes (the production seed leaves them out).
 - `.claude/launch.json` has a `dev` config (port 3000) for Claude's browser preview. If port 3000 is already taken by this app's own dev server, open http://localhost:3000 directly instead of starting a second one.
 
 ---
@@ -319,11 +323,28 @@ public/
   - the collection, category, search and product pages return 200, and so do `/api/categories/ykk-zips` and `/api/session`;
   - `store.json` was written to the temp folder;
   - metal zippers shows its 24 products with no console errors.
-- **Not yet done:** pushing the fix (it needs the user's go-ahead) and adding the Vercel variables (the user does this). After the redeploy, check that `/api/session` on the live site returns 200.
+- **Live:** the user added `SESSION_SECRET` in Vercel and pushed the fix (commit `47f8b5f`). On `aandn.vercel.app`, `/api/session`, `/api/categories/ykk-zips`, the category, collection and search pages all return 200, and metal zippers shows its 24 products with no console errors.
+
+### 2026-12-06: Session 7b, Redis for the live site and the live admin sign-in
+
+- **Problem:** on Vercel, checkout sometimes showed an empty basket, and the admin had no way to sign in.
+  - Sessions lived in each server's memory and the store in each server's `/tmp`, so they were lost when a request landed on another server.
+  - Production seeds no staff and turns demo sign-ins off.
+- **Fix:**
+  - The user connected Upstash Redis in Vercel (Production and Preview). It provides `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the user pasted the values in chat, so they were told to rotate the token.
+  - With those set, the store and sessions live in Redis (see Conventions). The store reads became async across about 70 files.
+  - `ADMIN_EMAIL` and `ADMIN_PASSWORD` (`lib/server/owner.ts`) give the owner a live admin sign-in; the first sign-in creates their super admin account.
+- **Verified:**
+  - tsc, lint and the build are clean.
+  - A local stand-in for Upstash ran with two production servers sharing it. All 13 cross-server checks passed: basket added on A seen on B, checkout totals and order on B, confirmation on A, wrong admin password refused, owner signs in on A and sees the order in B's admin.
+  - In the browser, an item added on A showed at checkout on B.
+  - Local dev without Redis still works: pages, basket, totals, demo admin sign-in.
+- **Not yet live:** these changes need committing and pushing. The user also has to add `ADMIN_EMAIL` and `ADMIN_PASSWORD` in Vercel and rotate the Upstash token.
 
 ## Next Steps
 
-- [ ] Vercel: push the Session 7 fix, add `NEXT_PUBLIC_SITE_URL`, then check the live collection pages and `/api/session`. (`SESSION_SECRET` was added on 2026-12-06; checked live: a signed-looking cookie now gives 401, not 500.)
+- [ ] Vercel: rotate the Upstash token, add `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters) and `NEXT_PUBLIC_SITE_URL=https://aandn.vercel.app`, push the Session 7b changes, then check basket → checkout and `/admin` sign-in on the live site.
+- [ ] Admin picture uploads on Vercel still go to one server's `/tmp`: move them to object storage (see the file storage item below).
 
 - [ ] Ask which homepage option the client picked (frame `1:2` or `4013:2`), then replace the placeholder `Hero`.
 - [ ] Build the rest of the homepage sections in order.

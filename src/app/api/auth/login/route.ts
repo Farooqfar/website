@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "login", { limit: 10, windowMs: 10 * 60_000 });
     const input = await readJson(req, loginSchema);
-    const customer = findCustomerByEmail(input.email);
+    const customer = await findCustomerByEmail(input.email);
     const ok = await verifyOrWaste(input.password, customer?.passwordHash || undefined);
     if (!customer || !ok) {
       throw new ApiError(401, "invalid_login", "That email and password don't match an account. Check them and try again.");

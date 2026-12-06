@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "enquiry", { limit: 6, windowMs: 10 * 60_000 });
     const input = await readJson(req, enquirySchema);
-    const reference = mutateStore((data) => {
+    const reference = await mutateStore((data) => {
       const id = `ENQ-${Date.now().toString(36).toUpperCase()}`;
       data.enquiries.unshift({
         id,

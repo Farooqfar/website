@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
     const staff = await adminRead();
     const q = (req.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 80);
     if (q.length < 2) return json({ orders: [], customers: [], products: [] });
-    const data = readStore();
+    const data = await readStore();
     const has = (...values: (string | undefined)[]) => values.some((v) => v?.toLowerCase().includes(q));
 
     const orders = canView(staff.role, "orders")

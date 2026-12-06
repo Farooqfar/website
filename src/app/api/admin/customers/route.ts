@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const { staff } = await adminWrite(req, "customers", "customers-new", 30);
     const input = await readJson(req, newCustomerSchema);
-    const customer = mutateStore((data) => {
+    const customer = await mutateStore((data) => {
       if (data.customers.some((c) => c.email.toLowerCase() === input.email)) {
         throw new ApiError(409, "exists", "There's already an account with that email.", { email: ["Already has an account"] });
       }

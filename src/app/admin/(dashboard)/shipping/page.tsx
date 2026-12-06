@@ -13,7 +13,7 @@ const DAY = 86_400_000;
 async function Shipping() {
   const { staff, allowed } = await requireAdminPage("/admin/shipping", "settings");
   if (!allowed) return <NoAccess area="shipping zones" />;
-  const data = readStore();
+  const data = await readStore();
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const month = new Date(now.getFullYear(), now.getMonth(), 1).getTime();

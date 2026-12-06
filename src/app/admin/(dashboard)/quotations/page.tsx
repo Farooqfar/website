@@ -51,7 +51,7 @@ async function Quotations({ searchParams }: { searchParams: Promise<Search> }) {
   const q = one(params.q).trim().toLowerCase();
   const page = Math.max(1, Number.parseInt(one(params.page), 10) || 1);
 
-  const data = readStore();
+  const data = await readStore();
   const now = requestTime();
   const filtered = data.quotes
     .filter(

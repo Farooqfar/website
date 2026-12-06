@@ -15,8 +15,8 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const session = await guardWrite(req, "reorder", { limit: 20, windowMs: 60_000 });
     const { orderId } = await readJson(req, schema);
-    const customer = customerFor(session.customerId);
-    const order = orderFor(customer, orderId);
+    const customer = await customerFor(session.customerId);
+    const order = await orderFor(customer, orderId);
     if (!order) throw new ApiError(404, "not_found", "We couldn't find that order.");
 
     const added: string[] = [];

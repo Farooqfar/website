@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     const { staff } = await adminWrite(req, "products", "products");
     const input = await readJson(req, newProductSchema, 128 * 1024);
-    const catalog = getCatalog();
+    const catalog = await getCatalog();
 
     const collection = catalog.collections.find((c) => c.slug === input.collectionSlug);
     if (!collection) throw new ApiError(422, "collection", "Pick a sub-category.", { collectionSlug: ["Pick a sub-category"] });
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       createdBy: staff.name,
     };
 
-    mutateStore((data) => {
+    await mutateStore((data) => {
       catalogOf(data).products.push(product);
       data.productEdits[slug] = {
         status: input.status,

@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     const input = await readJson(req, contentActionSchema, 64 * 1024);
     const now = new Date().toISOString();
 
-    const saved = mutateStore((data) => {
+    const saved = await mutateStore((data) => {
       const c = data.content;
       switch (input.action) {
         case "announcement_save": {

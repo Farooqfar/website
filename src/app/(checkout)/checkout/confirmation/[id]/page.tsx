@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Order confirmed", robots: { index: f
 async function ConfirmationLoader({ params }: { params: PageProps<"/checkout/confirmation/[id]">["params"] }) {
   const { id } = await params;
   const session = await readSession();
-  const { orders, settings } = readStore();
+  const { orders, settings } = await readStore();
   const order = orders.find((o) => o.id === id);
   const mine = !!order && ((!!order.customer.userId && order.customer.userId === session?.customerId) || !!session?.orders?.includes(order.id));
   if (!order || !mine) notFound();

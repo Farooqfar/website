@@ -14,7 +14,7 @@ export async function getAnnouncements(): Promise<PublicAnnouncement[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.content, cacheTags.settings);
-  const { content, settings } = readStore();
+  const { content, settings } = await readStore();
   // Settings > Website > Announcement bar switches the whole bar off
   if (!settings.announcementBar) return [];
   return content.announcements.filter((a) => a.active).map(({ id, text, link }) => ({ id, text, link }));
@@ -27,7 +27,7 @@ export async function getSiteStatus(): Promise<SiteStatus> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.settings);
-  const { settings } = readStore();
+  const { settings } = await readStore();
   return {
     maintenance: settings.maintenance,
     storeName: settings.storeName,
@@ -40,28 +40,28 @@ export async function getPost(slug: string): Promise<Post | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.content);
-  return readStore().content.posts.find((p) => p.slug === slug && p.status === "live") ?? null;
+  return (await readStore()).content.posts.find((p) => p.slug === slug && p.status === "live") ?? null;
 }
 
 export async function getHomeHero(): Promise<HomeHeroContent> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.content);
-  return readStore().content.hero;
+  return (await readStore()).content.hero;
 }
 
 export async function getFaqs(): Promise<Faq[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.content);
-  return readStore().content.faqs.filter((f) => f.published);
+  return (await readStore()).content.faqs.filter((f) => f.published);
 }
 
 export async function getPosts(): Promise<Post[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.content);
-  return readStore().content.posts.filter((p) => p.status === "live");
+  return (await readStore()).content.posts.filter((p) => p.status === "live");
 }
 
 export type PublicSettings = Pick<StoreSettings, "vatRate" | "minOrderValue" | "retailMinOrderValue" | "payments" | "dispatchCutOff"> & {
@@ -72,7 +72,7 @@ export async function getPublicSettings(): Promise<PublicSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.settings);
-  const { settings, shipping } = readStore();
+  const { settings, shipping } = await readStore();
   return {
     vatRate: settings.vatRate,
     minOrderValue: settings.minOrderValue,

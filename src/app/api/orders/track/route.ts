@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   return handle(async () => {
     await guardWrite(req, "track-order", { limit: 10, windowMs: 10 * 60_000 });
     const { order: id, email } = await readJson(req, trackSchema);
-    const order = readStore().orders.find((o) => o.id === id && o.customer.email.toLowerCase() === email);
+    const order = (await readStore()).orders.find((o) => o.id === id && o.customer.email.toLowerCase() === email);
     if (!order) {
       throw new ApiError(404, "not_found", "We couldn't find an order with that number and email. Check both and try again.");
     }

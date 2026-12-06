@@ -7,7 +7,7 @@ import { canChange, canView } from "@/config/admin";
 import { getCatalog } from "@/lib/catalog/source";
 import { zoneFor } from "@/lib/geo/countries";
 import { owedByCustomer, requireAdminPage } from "@/lib/server/admin";
-import { listDiscount, readStore } from "@/lib/server/store";
+import { discountIn, readStore } from "@/lib/server/store";
 import { priceListLabels } from "@/lib/store/types";
 
 export const instant = false;
@@ -28,7 +28,7 @@ async function QuoteDetail({ params }: { params: PageProps<"/admin/quotations/[i
   const { id } = await params;
   const { staff, allowed } = await requireAdminPage(`/admin/quotations/${id}`, "quotes");
   if (!allowed) return <NoAccess area="quotations" />;
-  const data = readStore();
+  const data = await readStore();
   const quote = data.quotes.find((q) => q.id === id);
   if (!quote) notFound();
 
@@ -101,9 +101,9 @@ async function QuoteDetail({ params }: { params: PageProps<"/admin/quotations/[i
   return (
     <QuoteEditor
       quote={quote}
-      products={getCatalog().products.map((p) => ({ slug: p.slug, name: p.name, sku: p.sku, image: p.image.src, unit: p.unit, tiers: p.tiers }))}
+      products={(await getCatalog()).products.map((p) => ({ slug: p.slug, name: p.name, sku: p.sku, image: p.image.src, unit: p.unit, tiers: p.tiers }))}
       staff={data.staff.filter((s) => s.status !== "invited").map((s) => ({ id: s.id, name: s.name }))}
-      priceList={trade && account ? { name: priceListLabels[account.priceList], discount: listDiscount(account.priceList) } : null}
+      priceList={trade && account ? { name: priceListLabels[account.priceList], discount: discountIn(data, account.priceList) } : null}
       vatRate={data.settings.vatRate}
       chargeVat={zoneFor(country) === "uk"}
       canChange={canChange(staff.role, "quotes")}
