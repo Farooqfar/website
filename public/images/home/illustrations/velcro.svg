@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="160" height="176" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="SVG - VELCRO Brand Fasteners Illustration">
+<path id="Vector" d="M34 102L118 58L144 73L60 117L34 102" fill="url(#paint0_linear_0_108)"/>
+<path id="Vector_2" d="M34 102L60 117V124L34 109V102" fill="#586B7C"/>
+<path id="Vector_3" d="M60 117L144 73V80L60 124V117" fill="#758899"/>
+<path id="Vector_4" d="M40 101L115 61L138 73L63 113L40 101" fill="#CAD5E0"/>
+<path id="Vector_5" d="M48 97L105 66L122 76L65 107L48 97" fill="#546A7D"/>
+<path id="Vector_6" opacity="0.35" d="M65 107L105 66L126 58C116 70 100 88 65 107V107" fill="#1B2B3A"/>
+<path id="Vector_7" d="M65 107L105 66C118.333 57.3333 126.667 46.3333 130 33L144 40C138.667 58.6667 131.333 70.6667 122 76L65 107V107" fill="url(#paint1_linear_0_108)"/>
+<path id="Vector_8" opacity="0.85" d="M65 107L105 66C118.333 57.3333 126.667 46.3333 130 33L124 34C120 48.6667 112 60.6667 100 70L65 107V107" fill="#CAD7E2"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_108" x1="34" y1="58" x2="83.1509" y2="149.637" gradientUnits="userSpaceOnUse">
+<stop stop-color="#DAE4EC"/>
+<stop offset="1" stop-color="#9FB1C1"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_108" x1="65" y1="107" x2="107.985" y2="30.5184" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4A5F74"/>
+<stop offset="0.4" stop-color="#70879D"/>
+<stop offset="0.85" stop-color="#98AEC2"/>
+<stop offset="1" stop-color="#B6C9DC"/>
+</linearGradient>
+</defs>
+</svg>

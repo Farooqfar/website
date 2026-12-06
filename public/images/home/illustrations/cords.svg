@@ -1,0 +1,32 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="160" height="176" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="SVG - Cord and Toggle Stopper Illustration">
+<path id="Vector" opacity="0.3" d="M42 116C22 116 22 82 44 80C62 78 76 104 94 104C110 104 118 92 118 80C118 64 100 60 82 74" stroke-width="12" stroke-linecap="round" stroke="#0A1826"/>
+<path id="Vector_2" d="M42 114C22 114 22 80 44 78C62 76 76 102 94 102C110 102 118 90 118 78C118 62 100 58 82 72" stroke-width="11" stroke-linecap="round" stroke="url(#paint0_linear_0_30)"/>
+<path id="Vector_3" d="M106 96L126 122" stroke-width="10" stroke-linecap="round" stroke="url(#paint1_linear_0_30)"/>
+<g id="Group">
+<path id="Vector_4" d="M108 76V71C108 69.5 120 69.5 120 71V76H108" fill="#9DB1C2"/>
+<path id="Vector_5" d="M110 76H118C121.311 76 124 78.6885 124 82V98C124 101.311 121.311 104 118 104H110C106.689 104 104 101.311 104 98V82C104 78.6885 106.689 76 110 76V76" fill="url(#paint2_linear_0_30)"/>
+<path id="Vector_6" opacity="0.8" d="M104 76C104 77.3798 108.481 78.5 114 78.5C119.519 78.5 124 77.3798 124 76C124 74.6202 119.519 73.5 114 73.5C108.481 73.5 104 74.6202 104 76V76" fill="white"/>
+<path id="Vector_7" d="M108.5 90C108.5 93.5874 110.964 96.5 114 96.5C117.036 96.5 119.5 93.5874 119.5 90C119.5 86.4126 117.036 83.5 114 83.5C110.964 83.5 108.5 86.4126 108.5 90V90" fill="#4D6174"/>
+<path id="Vector_8" d="M110 90C110 92.7596 111.792 95 114 95C116.208 95 118 92.7596 118 90C118 87.2404 116.208 85 114 85C111.792 85 110 87.2404 110 90V90" fill="#7BA392"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_30" x1="27.2411" y1="63.4409" x2="27.2411" y2="114" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B8DBCB"/>
+<stop offset="0.5" stop-color="#77A291"/>
+<stop offset="1" stop-color="#416155"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_30" x1="106" y1="96" x2="106" y2="122" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B8DBCB"/>
+<stop offset="0.5" stop-color="#77A291"/>
+<stop offset="1" stop-color="#416155"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_30" x1="104" y1="76" x2="124" y2="76" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B6C7D5"/>
+<stop offset="0.35" stop-color="white"/>
+<stop offset="0.7" stop-color="#D4E1EC"/>
+<stop offset="1" stop-color="#8095A5"/>
+</linearGradient>
+</defs>
+</svg>

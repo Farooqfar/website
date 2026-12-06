@@ -1,0 +1,111 @@
+/*
+  The floating card a sector opens into (IndustryCards.tsx). It sits over the
+  sector's row, so its header looks exactly like the row, and the product
+  links grow out of it below, or above when the screen has no room below.
+  Only opacity, shadow and the panel's height animate (CSS transitions), so
+  opening and closing stay smooth and can reverse halfway.
+*/
+
+.card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow:
+    0 2px 6px rgb(11 42 91 / 0),
+    0 28px 48px -18px rgb(11 42 91 / 0);
+  /* Closing: the links fold away first, then the card fades */
+  transition:
+    opacity 140ms ease 110ms,
+    box-shadow 240ms ease,
+    visibility 0s linear 260ms;
+}
+
+.card[data-dir="down"] {
+  top: 0;
+}
+
+.card[data-dir="up"] {
+  bottom: 0;
+  flex-direction: column-reverse;
+}
+
+.card[data-open] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  box-shadow:
+    0 2px 6px rgb(11 42 91 / 0.06),
+    0 28px 48px -18px rgb(11 42 91 / 0.32);
+  transition:
+    opacity 120ms ease,
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+
+/* The row again, in its open state. Clicks pass through to the row's
+   button underneath. */
+.head {
+  pointer-events: none;
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card[data-open] .panel {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.body {
+  padding: 4px 12px 14px;
+}
+
+.card[data-dir="up"] .body {
+  padding: 14px 12px 4px;
+}
+
+.item {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 120ms ease,
+    transform 160ms ease;
+}
+
+.card[data-dir="up"] .item {
+  transform: translateY(-6px);
+}
+
+.card[data-open] .item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 260ms ease,
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(90ms + var(--i, 0) * 40ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card[data-open],
+  .panel,
+  .card[data-open] .panel,
+  .item,
+  .card[data-open] .item {
+    transition: none;
+  }
+}

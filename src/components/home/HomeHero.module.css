@@ -1,0 +1,347 @@
+/*
+  Desktop homepage hero (1280px and up), built at the Figma frame's sizes.
+
+  --hu is one design pixel, scaled with the window height: never larger than
+  the design (1px), never smaller than 0.6px. Everything except the photo's
+  height is a number of --hu: 28 top padding, the headline (96, larger than
+  the design's 68 at the client's request) and the step under it, 16 bottom
+  padding, the white steps, cards, badge, intro and buttons. The photo takes all the height that leaves under the 124px
+  header, so the hero always ends at the fold and the photo gets the larger
+  share of the screen. Text that would get too small keeps a minimum size.
+  The 24px page edge does not scale, so the hero still lines up with the
+  header and the sections below.
+
+  Below 1280px the hero stacks (Tailwind classes in HomeHero.tsx) and only
+  the rules outside the 1280px block apply.
+*/
+
+.hero {
+  --hu: 1px;
+}
+
+/* The hero buttons are Regular (client's choice); the Button component's own
+   weight is SemiBold */
+.primary,
+.secondary {
+  font-weight: 400;
+}
+
+/* From 768px the photo is fixed to the window, like a fixed background: it
+   fills the window and stays put while the page scrolls, and its rounded
+   frame moves up over it, so scrolling down shows the photo's upper part.
+   The frame clips it with clip-path, because overflow does not clip a fixed
+   element. Nothing above the photo may have a transform, or it stops being
+   fixed. Phones keep the photo inside its frame. */
+@media (width >= 48rem) {
+  .photo {
+    clip-path: inset(0 round 28px);
+  }
+
+  .media {
+    position: fixed;
+    inset: 0;
+  }
+}
+
+@media (width >= 80rem) {
+  .hero {
+    --hu: clamp(0.6px, calc((100svh - 124px) / 1000), 1px);
+    --r: calc(var(--hu) * 32);
+    /* Headline size, and where the photo starts under it: one row is 1.18
+       of the size (1.12 line plus the 0.06 word mask), and the photo's top
+       edge sits a little over halfway down the second row, so that row
+       lands in the white step at the photo's top left */
+    --title: calc(var(--hu) * 96);
+    --head: calc(var(--title) * 1.85);
+    padding-top: calc(var(--hu) * 28);
+    padding-bottom: calc(var(--hu) * 16);
+  }
+
+  /* Each row stays on one line. A longer headline from the admin shrinks to
+     fit its row (--chars is the longer row's length, set in HomeHero.tsx),
+     so it never runs under the trust badge or off the page. The line height
+     stays the same, so the rows never move. */
+  .title {
+    font-size: min(
+      var(--title),
+      calc((min(100vw, 90rem) - 96px - max(300px, var(--hu) * 400)) / (var(--chars, 21) * 0.6))
+    );
+    line-height: calc(var(--title) * 1.12);
+    white-space: nowrap;
+  }
+
+  /* Each headline row is one line; the last row sits in the white step */
+  .row {
+    display: block;
+  }
+
+  /* The photo takes what the headline and paddings leave, up to 820px on
+     very tall screens */
+  .frame {
+    aspect-ratio: auto;
+    margin-top: var(--head);
+    height: clamp(calc(var(--hu) * 432), calc(100svh - 124px - var(--hu) * 44 - var(--head)), 820px);
+  }
+
+  .photo {
+    border-radius: var(--r);
+    clip-path: inset(0 round var(--r));
+  }
+
+  /* The white step cut out of the top of the photo, under the headline, and
+     the two rounded photo corners next to it. They reach 2px past the photo's
+     edges so no hairline of photo shows there. */
+  .stepTop {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: calc(100% - var(--hu) * 304 + 2px);
+    height: calc(var(--hu) * 64 + 2px);
+    border-bottom-right-radius: var(--r);
+    background: #fff;
+  }
+
+  .filletTopLeft,
+  .filletTopRight {
+    position: absolute;
+    background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 0.5px), #fff var(--r));
+  }
+
+  /* Each corner overlaps the step it hangs off by 1px, so no seam of photo
+     shows between them at fractional sizes */
+  .filletTopLeft {
+    top: calc(var(--hu) * 64 - 1px);
+    left: -2px;
+    width: calc(var(--r) + 2px);
+    height: calc(var(--r) + 1px);
+  }
+
+  .filletTopRight {
+    top: -2px;
+    left: calc(100% - var(--hu) * 304 - 1px);
+    width: calc(var(--r) + 1px);
+    height: calc(var(--r) + 2px);
+  }
+
+  /* The step cut out of the bottom left: a white panel that holds the intro
+     and buttons, so it always grows to fit them. Its two rounded photo
+     corners are the ::before (above it) and ::after (to its right). */
+  .step {
+    left: -2px;
+    bottom: -2px;
+    width: calc(max(360px, var(--hu) * 512) + 2px);
+    padding: calc(var(--hu) * 33) calc(var(--hu) * 16) calc(var(--hu) * 52 + 2px) calc(1.5rem + 2px);
+    border-top-right-radius: var(--r);
+    background: #fff;
+  }
+
+  .step::before,
+  .step::after {
+    content: "";
+    position: absolute;
+    background: radial-gradient(circle at 100% 0, transparent calc(var(--r) - 0.5px), #fff var(--r));
+  }
+
+  .step::before {
+    left: 0;
+    bottom: calc(100% - 1px);
+    width: calc(var(--r) + 2px);
+    height: calc(var(--r) + 1px);
+  }
+
+  .step::after {
+    left: calc(100% - 1px);
+    bottom: 0;
+    width: calc(var(--r) + 1px);
+    height: calc(var(--r) + 2px);
+  }
+
+  .intro {
+    max-width: max(310px, calc(var(--hu) * 448));
+    font-size: max(14px, calc(var(--hu) * 18));
+    line-height: max(21px, calc(var(--hu) * 27));
+  }
+
+  .actions {
+    flex-wrap: nowrap;
+    margin-top: calc(var(--hu) * 32);
+  }
+
+  .primary,
+  .secondary {
+    height: max(40px, calc(var(--hu) * 52));
+    padding-inline: max(14px, calc(var(--hu) * 30));
+    gap: max(8px, calc(var(--hu) * 12));
+    font-size: max(13px, calc(var(--hu) * 14));
+  }
+
+  .primary {
+    width: max(170px, calc(var(--hu) * 216));
+  }
+
+  .secondary {
+    width: max(136px, calc(var(--hu) * 176));
+  }
+
+  .primary img {
+    width: max(16px, calc(var(--hu) * 20));
+    height: auto;
+  }
+
+  /* Trust badge, top right, beside the first headline row: avatars, then
+     the stars over a one-line "Trusted by 500+ manufacturers". One row keeps
+     it clear of the photo's raised corner. It is centred on the capitals of
+     the first row, at the end of the top row (see the wrapper in
+     HomeHero.tsx). */
+  .badge {
+    position: static;
+    flex-shrink: 0;
+    margin-top: calc(var(--title) * 0.57 - max(14px, calc(var(--hu) * 18)));
+    margin-right: 1.5rem;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: max(10px, calc(var(--hu) * 16));
+    width: auto;
+  }
+
+  .avatars {
+    grid-row: span 2;
+  }
+
+  .badge [data-hero-avatar] {
+    width: max(28px, calc(var(--hu) * 36));
+    height: max(28px, calc(var(--hu) * 36));
+  }
+
+  .badge [data-hero-avatar] + [data-hero-avatar] {
+    margin-left: calc(var(--hu) * -10);
+  }
+
+  .badge [data-hero-plus] {
+    font-size: max(16px, calc(var(--hu) * 20));
+  }
+
+  .stars {
+    align-self: end;
+    margin-top: 0;
+    gap: max(3px, calc(var(--hu) * 4));
+  }
+
+  .badge [data-hero-star] {
+    width: max(11px, calc(var(--hu) * 13));
+    height: max(11px, calc(var(--hu) * 13));
+  }
+
+  .trust {
+    align-self: start;
+    margin-top: max(4px, calc(var(--hu) * 6));
+    max-width: none;
+    white-space: nowrap;
+    font-size: max(12px, calc(var(--hu) * 13));
+    line-height: max(18px, calc(var(--hu) * 20));
+  }
+
+  /* Its two text lines (each in its own mask for the entrance) share one */
+  .trust > [aria-hidden] {
+    display: inline-block;
+    vertical-align: bottom;
+  }
+
+  .trust > [aria-hidden] + [aria-hidden] {
+    margin-left: 0.3em;
+  }
+
+  /* Brand ring: it takes the space between the headline's top row and the
+     trust badge and sits centred in it, and centred in the white band above
+     the photo. It shrinks if that space is ever too narrow or short. */
+  .ringCell {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .ring {
+    /* the white band from the top of the hero to the bottom of the step
+       under the headline; the ring never gets taller than it */
+    --band: calc(var(--head) + var(--hu) * 64);
+    --ring: min(max(148px, calc(var(--hu) * 196)), calc(var(--band) - 24px));
+    position: relative;
+    width: min(var(--ring), 100% - 64px);
+    aspect-ratio: 1;
+    margin-top: calc((var(--band) - var(--ring)) / 2);
+  }
+
+  .ringSpin {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    animation: ring-spin 28s linear infinite;
+  }
+
+  .ringCore {
+    position: absolute;
+    inset: 18%;
+    display: grid;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: calc(var(--ring) * 0.13);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  /* The "New" cards on the photo, bottom right; the next card peeks in */
+  .news {
+    left: auto;
+    bottom: calc(var(--hu) * 24);
+    width: calc(var(--hu) * 405);
+  }
+
+  .news [data-news-track] {
+    gap: calc(var(--hu) * 24);
+  }
+
+  .news [data-news-card] {
+    width: calc(var(--hu) * 320);
+    padding: calc(var(--hu) * 24);
+    border-radius: calc(var(--hu) * 12);
+  }
+
+  .news [data-news-media] {
+    height: calc(var(--hu) * 176);
+  }
+
+  .news [data-news-tag] {
+    padding: calc(var(--hu) * 4) calc(var(--hu) * 10);
+    font-size: max(9px, calc(var(--hu) * 11));
+    line-height: max(14px, calc(var(--hu) * 16));
+  }
+
+  .news [data-news-text] {
+    margin-top: calc(var(--hu) * 24);
+    font-size: max(12.5px, calc(var(--hu) * 15));
+    line-height: max(19px, calc(var(--hu) * 24));
+  }
+
+  .news [data-news-more] {
+    margin-top: calc(var(--hu) * 20);
+    height: max(24px, calc(var(--hu) * 28));
+    padding-inline: max(14px, calc(var(--hu) * 20));
+    font-size: max(10px, calc(var(--hu) * 11));
+  }
+}
+
+@keyframes ring-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* The ring holds still for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .ringSpin {
+    animation: none;
+  }
+}

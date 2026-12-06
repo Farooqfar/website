@@ -1,0 +1,30 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="160" height="176" viewBox="0 0 160 176" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="SVG - Ribbon Reel Illustration">
+<path id="Vector" d="M26 92C26 107 53 119 86 119C119 119 146 107 146 92V104C146 119 119 131 86 131C53 131 26 119 26 104V92" fill="url(#paint0_linear_0_65)"/>
+<path id="Vector_2" d="M26 99C26 106.451 52.8851 112.5 86 112.5C119.115 112.5 146 106.451 146 99C146 91.5491 119.115 85.5 86 85.5C52.8851 85.5 26 91.5491 26 99V99" stroke-width="0.8" stroke="#A45F73"/>
+<path id="Vector_3" d="M26 103C26 110.451 52.8851 116.5 86 116.5C119.115 116.5 146 110.451 146 103C146 95.5491 119.115 89.5 86 89.5C52.8851 89.5 26 95.5491 26 103V103" stroke-width="0.8" stroke="#A45F73"/>
+<path id="Vector_4" d="M26 107C26 114.451 52.8851 120.5 86 120.5C119.115 120.5 146 114.451 146 107C146 99.5491 119.115 93.5 86 93.5C52.8851 93.5 26 99.5491 26 107V107" stroke-width="0.8" stroke="#A45F73"/>
+<path id="Vector_5" d="M26 92C26 99.7268 52.8851 106 86 106C119.115 106 146 99.7268 146 92C146 84.2732 119.115 78 86 78C52.8851 78 26 84.2732 26 92V92" fill="url(#paint1_linear_0_65)"/>
+<path id="Vector_6" d="M34 92C34 98.623 57.3004 104 86 104C114.7 104 138 98.623 138 92C138 85.377 114.7 80 86 80C57.3004 80 34 85.377 34 92V92" stroke="#CB869A"/>
+<path id="Vector_7" d="M43 92C43 97.4088 62.2677 101.8 86 101.8C109.732 101.8 129 97.4088 129 92C129 86.5912 109.732 82.2 86 82.2C62.2677 82.2 43 86.5912 43 92H43" stroke="#C0788D"/>
+<path id="Vector_8" d="M53 92C53 96.1394 67.7868 99.5 86 99.5C104.213 99.5 119 96.1394 119 92C119 87.8606 104.213 84.5 86 84.5C67.7868 84.5 53 87.8606 53 92H53" stroke="#B46A7E"/>
+<path id="Vector_9" d="M65 92C65 94.6492 74.4098 96.8 86 96.8C97.5902 96.8 107 94.6492 107 92C107 89.3508 97.5902 87.2 86 87.2C74.4098 87.2 65 89.3508 65 92V92" stroke="#A4586D"/>
+<path id="Vector_10" d="M77 92C77 93.7661 81.0328 95.2 86 95.2C90.9672 95.2 95 93.7661 95 92C95 90.2339 90.9672 88.8 86 88.8C81.0328 88.8 77 90.2339 77 92V92" fill="#3A1E27"/>
+<path id="Vector_11" d="M80 91.5C80 92.6038 82.6885 93.5 86 93.5C89.3115 93.5 92 92.6038 92 91.5C92 90.3962 89.3115 89.5 86 89.5C82.6885 89.5 80 90.3962 80 91.5V91.5" fill="#1F0F15"/>
+<path id="Vector_12" d="M136 99C144 104 148 113 149 122L160 140L151 143L138 119C135 112 133 105 131 100L136 99" fill="#E09EB2"/>
+<path id="Vector_13" d="M149 122L160 140L154 142L144 124L149 122" fill="#A45A70"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_65" x1="26" y1="92" x2="146" y2="92" gradientUnits="userSpaceOnUse">
+<stop stop-color="#87475B"/>
+<stop offset="0.25" stop-color="#BC778B"/>
+<stop offset="0.6" stop-color="#CF8EA1"/>
+<stop offset="1" stop-color="#6F394A"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_65" x1="26" y1="78" x2="38.392" y2="131.109" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F3C6D3"/>
+<stop offset="0.6" stop-color="#E09EB2"/>
+<stop offset="1" stop-color="#B86F84"/>
+</linearGradient>
+</defs>
+</svg>
