@@ -78,12 +78,10 @@ export default function NewsCarousel({ items, variant }: { items: NewsItem[]; va
       data-news-track
       className="flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {items.map((item, i) => (
+      {items.map((item) => (
         <article
           key={item.href}
           data-news-card
-          data-hero-card={i}
-          data-enter
           className={`group relative flex w-[280px] shrink-0 snap-start flex-col p-5 sm:w-80 sm:p-6 ${
             glass
               ? "rounded-xl bg-white/70 shadow-[0_18px_40px_-20px_rgb(2_12_27/0.6)] ring-1 ring-white/50 backdrop-blur-md"

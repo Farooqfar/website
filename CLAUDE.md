@@ -23,7 +23,7 @@ The Figma designs are the spec: build them exactly and don't redesign unless the
 
 | Design | Figma file key | Notes |
 |---|---|---|
-| Homepage | `1YpskL6fOPIhPfwJ5xjvcv` | Frame `1:2` has the new header with the original stepped hero. Frame `4013:2` has the new header with a full-bleed cover hero. Ask which one the client chose. The header is node `4006:2` and is the same in both. |
+| Homepage | `1YpskL6fOPIhPfwJ5xjvcv` | Frame `1:2` has the new header with the original stepped hero. Frame `4013:2` has the new header with a full-bleed cover hero (the hero itself is node `4013:32`). The client chose the cover hero on 2026-12-07 (built in Session 8). The header is node `4006:2` and is the same in both. |
 | Admin dashboard | `miuqeRFvsRbvmgcq3YFyn7` | Page "Admin design" holds the screens. Page "Prototype — Desktop" is the clickable demo. |
 | Catalog, product list, product page | *(links still needed)* | Approved, but the file links aren't recorded here yet. |
 
@@ -136,7 +136,9 @@ public/
 - **Fixed overlays inside the admin top bar** must be portalled to `<body>`: the bar's `backdrop-blur` makes it the containing block for `position: fixed`.
 - **Admin grids** start with `grid-cols-[minmax(0,1fr)]` so wide tables scroll inside their card instead of widening the page on phones.
 - **Table scrollers** (`overflow-x-auto` around a table) also need `relative`. Without it, `sr-only` labels inside the table escape the scroller and widen the page on phones.
-- **Homepage hero sizes** live in `HomeHero.module.css` as Figma pixels times `--hu`. Change them there, not with `xl:` classes in the component.
+- **Homepage hero sizes** live in `HomeHero.module.css` as Figma pixels times `--hu`. Change them there, not with `lg:`/`xl:` classes in the component. `--header` there must match the header's height (124px from 1280px, 156px below).
+- **Hero photos** are `hero.slides` in `config/home.ts`. They change with the custom Swiper "shutters" effect (`components/home/shuttersEffect.ts`); `HeroSlider` runs its own autoplay timer. Don't add Swiper's Autoplay module: it reads the clock when Swiper is created, which happens during the server render, and Next.js refuses that ("unstable value `new Date()`").
+- **Fade on scroll:** wrap content in `reactbits/FadeContent` (GSAP + ScrollTrigger). Its hidden start state is the `[data-fade-content]` rule in `globals.css`, so content shows without scripts and with reduced motion.
 - **Catalogue reads** on the server go through `getCatalog()` / `catalogProduct()` in `lib/catalog/source.ts` (the sample data merged with categories, sub-categories and products added in the admin), or through `lib/catalog/service.ts` for the storefront. Don't import `products` or `categories` from `data.ts` in pages or routes: those are the sample data only.
 
 ## Secrets / .env rules (important)
@@ -339,21 +341,45 @@ public/
   - A local stand-in for Upstash ran with two production servers sharing it. All 13 cross-server checks passed: basket added on A seen on B, checkout totals and order on B, confirmation on A, wrong admin password refused, owner signs in on A and sees the order in B's admin.
   - In the browser, an item added on A showed at checkout on B.
   - Local dev without Redis still works: pages, basket, totals, demo admin sign-in.
-- **Not yet live:** these changes need committing and pushing. The user also has to add `ADMIN_EMAIL` and `ADMIN_PASSWORD` in Vercel and rotate the Upstash token.
+- **Live:** the user pushed it (commit `8dd5c7e`) and the basket now survives to checkout on `aandn.vercel.app`. A production admin password was generated into the git-ignored `.data/admin-login.txt` for the user to put in Vercel.
+
+### 2026-12-07: Session 8, cover hero with the shutters slider
+
+- **Client's request:** the homepage hero becomes the full-bleed cover design (Figma `4013:32`) with the glass "New" cards on the right. It must not overflow the screen, the photos change with a "shutters" Swiper animation, and the content uses React Bits' FadeContent.
+- **Built:**
+  - `HomeHero.tsx`, a server component: photos, a dark gradient, the headline (admin lines 1 and 3 Light, line 2 Bold), intro, a white primary button and an outline secondary one. Along the bottom: trust badge, slide dots and round arrows. Glass cards sit on the right from 1024px and move under the photo below that.
+  - `HeroSlider.tsx`, Swiper 12 (new dependency, `swiper`) with a custom effect in `shuttersEffect.ts`:
+    - each photo is cut into 6 vertical strips that slide in one after another, alternately from above and below;
+    - the photo inside each strip moves slower (parallax), and the covered photo darkens;
+    - going back, the strips slide out again;
+    - it loops, follows a swipe on touch screens, changes every 6.5 s while the hero is on screen and the tab is visible, and with reduced motion changes only when asked, instantly.
+  - `reactbits/FadeContent.tsx`, the React Bits component ported to TypeScript and the project's GSAP. It blurs and fades the headline, intro, buttons, badge and cards in, and fades the cards under the hero in as they scroll into view.
+  - Removed `HomeHeroMotion.tsx` (the old stepped hero's entrance) and its `data-hero-frame` CSS. `NewsCarousel` cards lost their `data-enter`.
+- **Fit:**
+  - From 1024px the hero is exactly the screen under the header. Every size is Figma pixels times `--hu`, which follows both the height (776) and the width (1280), between 0.6 and 1px.
+  - Below 1024px the hero stacks and fills the screen. Short phones (under 800px tall) get tighter spacing; under 700px the trust badge hides.
+- **Decisions:**
+  - Buttons stay Regular weight, the client's earlier choice for the hero buttons (the Figma has SemiBold).
+  - Stars use the site's blue `--color-star`.
+  - The cards' position isn't in the Figma frame: they are centred beside the text block, 404 design px from the right edge, and run off the screen.
+- **PLACEHOLDER:** the site has only two hero-sized photos, so slide 3 is the denim photo again, cropped to the stitching. The client should send three wide photos (2560×1440 or larger).
+- **Verified (dev server, port 3001, because port 3000 had another copy's `next start`):**
+  - at 1440×900 every piece lands on its Figma position (headline 108, intro 380, buttons 520, badge 690, arrows 686);
+  - the hero ends at the bottom of the screen with no overlap and no sideways scroll at 1920×950, 1536×730, 1366×657, 1280×720, 1024×768, 768×1024, 414×896, 375×812, 375×667 and 360×740;
+  - autoplay, next, previous, the dots and a full loop in both directions all settle with the right strips in and out;
+  - tsc and lint are clean.
 
 ## Next Steps
 
-- [ ] Vercel: rotate the Upstash token, add `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters) and `NEXT_PUBLIC_SITE_URL=https://aandn.vercel.app`, push the Session 7b changes, then check basket → checkout and `/admin` sign-in on the live site.
+- [ ] Get three wide hero photos from the client and put them in `hero.slides` (`config/home.ts`).
+- [ ] Vercel: rotate the Upstash token, add `ADMIN_EMAIL`, `ADMIN_PASSWORD` (from `.data/admin-login.txt`) and `NEXT_PUBLIC_SITE_URL=https://aandn.vercel.app`, then check `/admin` sign-in on the live site.
 - [ ] Admin picture uploads on Vercel still go to one server's `/tmp`: move them to object storage (see the file storage item below).
-
-- [ ] Ask which homepage option the client picked (frame `1:2` or `4013:2`), then replace the placeholder `Hero`.
 - [ ] Build the rest of the homepage sections in order.
 - [ ] Get real product data, images and reviews from the client (or the catalogue export) to replace `lib/catalog/data.ts`.
 - [ ] Connect a payment provider (cards, wallets, PayPal) and email sending (invites, order emails, reminders).
 - [ ] Move `.data/store.json` to a database, then add imports, extra shipping zones and editable roles.
 - [ ] Add file storage (object storage) for picture uploads (now in `.data/uploads`) and 3D model uploads.
 - [ ] Confirm the product choices, shades and extra prices in `config/product-options.ts` with the client.
-- [ ] Move sessions and rate limits to Redis before production.
+- [ ] Move rate limits to Redis before launch (sessions and the store moved in Session 7b).
 - [ ] Replace the placeholder privacy, terms and returns wording with the client's own text.
 - [ ] Add the client's exhibition dates to `config/exhibitions.ts`, a photo per sector, and the technical catalogue PDF.
-- [ ] Make the first commit, then create the GitHub repo and add the remote.

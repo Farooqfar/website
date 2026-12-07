@@ -10,7 +10,18 @@ export const hero = {
     "We supply high quality fasteners, textiles and trimmings to manufacturers, designers and brands. With dependable stock and expert service, we help you finish every product with confidence.",
   primary: { label: "Request a Quote", href: "/contact?topic=quote" },
   secondary: { label: "View Products", href: "/products" },
-  image: { src: "/images/home/hero-denim.webp", alt: "Antique brass YKK metal zip on dark denim" },
+  // Background photos of the cover hero, in order (Figma 4013:32 shows three
+  // slide dots). `position` is the CSS object-position: the part of the
+  // photo kept in view when the screen crops it.
+  // PLACEHOLDER: the site has only two hero-sized photos, so the third slide
+  // is the denim photo again, cropped to the stitching. Replace all three
+  // with the client's own wide photos (2560 x 1440 or larger, dark enough
+  // for white text on the left).
+  slides: [
+    { src: "/images/home/hero-denim.webp", alt: "Antique brass YKK metal zip on dark denim", position: "15% 50%" },
+    { src: "/images/home/story-sea.webp", alt: "A YKK zip running out to sea towards an island", position: "50% 60%" },
+    { src: "/images/home/hero-denim.webp", alt: "Gold topstitching on dark denim", position: "88% 50%" },
+  ],
   // PLACEHOLDER: "500+" needs the client's confirmation before launch
   trust: {
     text: "Trusted by 500+ manufacturers",

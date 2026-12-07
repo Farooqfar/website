@@ -227,23 +227,25 @@ dialog::backdrop {
   }
 }
 
-/* Pieces of an entrance animation (data-enter) and the homepage hero photo
+/* Pieces of an entrance animation (data-enter) and FadeContent wrappers
    start hidden the same way, so nothing flashes before the animation runs.
-   Without scripts or with reduced motion they are simply shown. */
+   Once FadeContent has set its own start state (data-fade-ready) this rule
+   lets go. Without scripts or with reduced motion they are simply shown, and
+   if the script never runs they appear after a few seconds. */
 @media (prefers-reduced-motion: no-preference) {
   .js [data-enter] {
     visibility: hidden;
     animation: split-fallback 0s 2.5s forwards;
   }
-  .js [data-hero-frame] {
-    clip-path: inset(0 0 100% 0);
-    animation: unclip 0s 2.5s forwards;
+  .js [data-fade-content]:not([data-fade-ready]) {
+    opacity: 0;
+    animation: fade-fallback 0s 3s forwards;
   }
 }
 
-@keyframes unclip {
+@keyframes fade-fallback {
   to {
-    clip-path: none;
+    opacity: 1;
   }
 }
 
